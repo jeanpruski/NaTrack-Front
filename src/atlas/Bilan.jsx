@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { ArrowUpRight, Trophy } from "lucide-react";
 import { duration, number, speed, distanceLabel, recordsFor, sports, dateKey } from "../utils/appUtils";
+import { runningRecords } from "../utils/runningRecords";
 import { paceLabel } from "./geometry";
 import { MapView } from "./MapView";
 
@@ -164,28 +165,14 @@ export function Progression({ rows, matching, period, byTime, mode, onOpen, onCa
   const fmt = (v) => (timed ? duration(Math.round(v * 3600), true) : number(v, 2) + " km");
   const x = hover ?? selected.x;
   const { best } = recordsFor(rows, byTime);
-  const targetRecords = [5000, 10000, 21097.5, 42195]
-    .map((m) => {
-      const fastest = rows
-        .filter((r) => r.type === "run" && r.duration_s && r.distance >= m && r.distance <= m * 1.015)
-        .sort((a, b) => a.duration_s - b.duration_s)[0];
-      return (
-        fastest && {
-          row: fastest,
-          title: m === 21097.5 ? "Semi-marathon" : m === 42195 ? "Marathon" : distanceLabel(m),
-          value: duration(fastest.duration_s),
-        }
-      );
-    })
-    .filter(Boolean);
-  const highlights =
-    mode === "run" && targetRecords.length
-      ? targetRecords
-      : Object.values(best).map((row) => ({
-          row,
-          title: sports[row.type].label,
-          value: row.type === "strength" ? duration(row.duration_s) : distanceLabel(row.distance),
-        }));
+  const targetRecords = mode === "run" ? runningRecords(rows) : [];
+  const highlights = targetRecords.length
+    ? targetRecords
+    : Object.values(best).map((row) => ({
+        row,
+        title: sports[row.type].label,
+        value: row.type === "strength" ? duration(row.duration_s) : distanceLabel(row.distance),
+      }));
   return (
     <section className="progression panel">
       <div className="progress-left">
@@ -282,7 +269,7 @@ export function Progression({ rows, matching, period, byTime, mode, onOpen, onCa
           </button>
         </div>
         {highlights.map(({ row, title, value }) => (
-          <button key={row.id} className="highlight" onClick={() => onOpen(row)}>
+          <button key={title} className="highlight" onClick={() => onOpen(row)}>
             <Trophy size={20} />
             <span>
               <b>{title}</b>
@@ -292,9 +279,6 @@ export function Progression({ rows, matching, period, byTime, mode, onOpen, onCa
           </button>
         ))}
         {!rows.length && <div className="empty">Aucune séance sur cette période.</div>}
-        {highlights === targetRecords && (
-          <small>Meilleurs temps sur des séances complètes, jusqu’à 1,5 % au-dessus de la distance.</small>
-        )}
       </div>
     </section>
   );

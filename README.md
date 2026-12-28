@@ -19,7 +19,7 @@ L’API est dans le dépôt voisin `natrack-back`. Les deux dépôts se déploie
 
 ## Utilisation
 
-Le profil propose trois vues accessibles avec les mêmes filtres de période et de sport. Le bilan conserve les volumes par sport, les statistiques, les chaussures, le rythme et l’historique. La progression annuelle compare le cumul à la même date de l’année précédente. Les temps de référence en course sont ceux des séances complètes situées entre la distance visée et 1,5 % au-dessus, sans extrapolation.
+Le profil propose trois vues accessibles avec les mêmes filtres de période et de sport. Le bilan conserve les volumes par sport, les statistiques, les chaussures, le rythme et l’historique. La progression annuelle compare le cumul à la même date de l’année précédente. Les repères de course comparent, pour chaque distance, les meilleurs efforts mesurés par Strava et les séances de cette distance exacte quand aucun effort n’est fourni pour la séance. Si aucun chrono précis n’est disponible, une sortie proche peut apparaître avec sa distance réelle. Toucher un repère ouvre la séance et ses temps par distance. Les repères ne dépendent pas du chargement des tracés GPS.
 
 Le calendrier (`?vue=calendrier`) montre le tracé disponible ou le pictogramme du sport. Cliquer sur une journée pour sélectionner sa fiche, puis sur **Voir la séance**. Sur un téléphone, une touche ouvre directement la séance. Si plusieurs activités sont enregistrées le même jour, choisir celle à ouvrir.
 

@@ -11,6 +11,7 @@ import {
 import { ProfilePhoto } from "../components/ProfilePhoto";
 import { RouteRequest } from "../components/RouteAccess";
 import { apiGet, apiJson } from "../utils/api";
+import { sessionEfforts } from "../utils/runningRecords";
 import { routePoints } from "../utils/routePoints";
 import { distanceLabel, duration, number, speed, sports } from "../utils/appUtils";
 import { MapView } from "./MapView";
@@ -341,6 +342,7 @@ export function ActivityRoute({
     strength = session.type === "strength",
     swim = session.type === "swim";
   const seconds = session.duration_s || detail.duration_s;
+  const efforts = sessionEfforts(session);
   const [otherId, setOther] = useState("");
   const [position, setPosition] = useState(null);
   const path = useMemo(() => (points?.length ? track(points) : null), [points]);
@@ -428,6 +430,16 @@ export function ActivityRoute({
             </div>
           )}
           {!strength && <small>Vitesse moy.　{speed(session.distance, seconds)}</small>}
+          {efforts.length > 0 && (
+            <dl className="session-efforts" aria-label="Meilleurs efforts Strava">
+              {efforts.map(({ title, value }) => (
+                <div key={title}>
+                  <dt>{title}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {matches.length > 0 && path && (
             <label className="choose-other">
               Comparer deux passages <ArrowLeftRight size={17} />
