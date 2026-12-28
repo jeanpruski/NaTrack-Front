@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { History, PersonalHistory } from "../components/History";
+import { History } from "../components/History";
 import { Ranking } from "./GlobalDashboard";
 import { ProfileStats } from "./Dashboard";
 import { statsFor } from "../utils/appUtils";
@@ -36,7 +36,7 @@ test("les lignes du membre connecté sont distinguées par identifiant, même en
 test("l’historique personnel se déplie, garde son état au filtrage et ouvre une séance", () => {
   const onRoute = jest.fn();
   const { container, rerender } = render(
-    <PersonalHistory {...props} rows={[rows[0]]} listKey="all" profile={user} onRoute={onRoute} />
+    <History {...props} rows={[rows[0]]} listKey="all" profile={user} onRoute={onRoute} />
   );
   const history = container.querySelector("details");
   expect(history.open).toBe(false);
@@ -46,9 +46,27 @@ test("l’historique personnel se déplie, garde son état au filtrage et ouvre 
   expect(history.querySelector("[data-self]")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /Détails/ }));
   expect(onRoute).toHaveBeenCalledWith(rows[0]);
-  rerender(<PersonalHistory {...props} rows={[]} listKey="swim" profile={user} onRoute={onRoute} />);
+  rerender(<History {...props} rows={[]} listKey="swim" profile={user} onRoute={onRoute} />);
   expect(history.open).toBe(true);
   expect(history).toHaveTextContent("Aucune activité");
+});
+
+test("chaque profil démarre replié pour les autres membres et les visiteurs", () => {
+  const view = (profile, viewer) => (
+    <History {...props} user={viewer} profile={profile} rows={rows.filter(r => r.user_id === profile.id)} />
+  );
+  const { container, rerender } = render(view(users[1], user));
+  const history = () => container.querySelector("details.personal-history");
+  expect(history().open).toBe(false);
+  fireEvent.click(history().querySelector("summary"));
+  expect(history().open).toBe(true);
+  rerender(view(users[0], null));
+  expect(history().open).toBe(false);
+  expect(history().querySelector("summary")).toHaveTextContent("1 séance");
+  rerender(<History {...props} />);
+  expect(history()).toBeNull();
+  expect(screen.getByText("Fil des activités")).toBeVisible();
+  expect(screen.getByRole("searchbox")).toBeVisible();
 });
 
 test("le bilan garde les statistiques et les objectifs sans les records ni le comparatif mensuel", () => {

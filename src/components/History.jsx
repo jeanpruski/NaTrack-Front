@@ -16,9 +16,10 @@ import { ProfilePhoto } from "./ProfilePhoto";
 import { LikeButton } from "./LikeButton";
 import { SportIcon } from "./Sport";
 
-export function PersonalHistory({ listKey, ...props }) {
+export function History({ listKey, ...props }) {
+  if (!props.profile) return <ActivityFeed key={listKey} {...props} />;
   return (
-    <details className="panel history personal-history">
+    <details key={props.profile.id} className="panel history personal-history">
       <summary>
         <h2>
           <Activity />
@@ -32,33 +33,31 @@ export function PersonalHistory({ listKey, ...props }) {
   );
 }
 
-export function History(props) {
-  const { onMore, profile } = props;
+function ActivityFeed(props) {
+  const { onMore } = props;
   const [query, setQuery] = usePageState("query", "");
   return (
-    <section className={onMore ? "panel history feed" : profile ? "panel history" : "panel history journal"}>
+    <section className={onMore ? "panel history feed" : "panel history journal"}>
       <div className="panel-head">
         <h2>
           <Activity />
-          {onMore ? "Activités récentes" : profile ? "Historique" : "Fil des activités"}
+          {onMore ? "Activités récentes" : "Fil des activités"}
         </h2>
         {onMore ? (
           <button className="text-btn" onClick={onMore}>
             Tout voir <ArrowRight size={15} />
           </button>
         ) : (
-          !profile && (
-            <label className="search">
-              <Search size={16} />
-              <input
-                type="search"
-                placeholder="Rechercher un athlète"
-                aria-label="Rechercher un athlète"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-          )
+          <label className="search">
+            <Search size={16} />
+            <input
+              type="search"
+              placeholder="Rechercher un athlète"
+              aria-label="Rechercher un athlète"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
         )}
       </div>
       <HistoryList {...props} query={query} />

@@ -29,7 +29,7 @@ import { Ranking, rankingFor } from "./sections/GlobalDashboard";
 import { Scoreboard } from "./sections/Scoreboard";
 import { ProfileStats } from "./sections/Dashboard";
 import { DayActivities } from "./components/ActivityRoute";
-import { History, PersonalHistory } from "./components/History";
+import { History } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
 import { HeartRate } from "./sections/HeartRate";
 import { ProfilePhoto } from "./components/ProfilePhoto";
@@ -494,7 +494,7 @@ export default function App() {
             )}
             {home && (
               <div className="columns team-columns">
-                <History key={urlFor(route)} {...historyProps} onMore={() => go({ path: "/activites" })} />
+                <History listKey={urlFor(route)} {...historyProps} onMore={() => go({ path: "/activites" })} />
                 <Ranking {...rankingProps} onMore={() => go({ path: "/classement" })} />
               </div>
             )}
@@ -548,11 +548,7 @@ export default function App() {
               <small className="coverage">Aucune durée renseignée pour cette sélection.</small>
             )}
             {own && overview && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
-            {own && overview ? (
-              <PersonalHistory key={profile.id} listKey={urlFor(route)} {...historyProps} />
-            ) : (
-              (overview || path === "/activites") && <History key={urlFor(route)} {...historyProps} />
-            )}
+            {(overview || journal) && <History listKey={urlFor(route)} {...historyProps} />}
           </div>
         )}
       </main>

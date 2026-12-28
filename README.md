@@ -33,7 +33,7 @@ La courbe suit la période et le sport. En vue **Tout** ou **Terrestre**, choisi
 
 Après connexion, les lignes du membre sont surlignées dans le fil et le classement. Dans **Mon bilan**, le bloc **Rythme hebdomadaire** suit les filtres de sport et de période. Les moyennes incluent toutes les semaines du lundi au dimanche touchées par la période, même partielles ou sans séance, jusqu’à aujourd’hui au plus tard. Pour tout l’historique, le calcul commence à la première séance visible. Le graphique compte les séances par jour de la semaine et souligne en vert les jours les plus fréquents. La meilleure série compte les semaines actives consécutives.
 
-L’historique personnel est replié à l’ouverture du bilan. Cliquer sur **Historique** en bas de page pour consulter les séances. Sur les autres profils, la liste reste ouverte.
+L’historique est replié à l’ouverture de chaque bilan, même sans connexion. Cliquer sur **Historique** en bas de page pour consulter les séances. La liste reste ouverte pendant les changements de filtre sur le même profil.
 
 ### Mon compte
 
