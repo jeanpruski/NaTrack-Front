@@ -88,6 +88,8 @@
 }
 .results-banner {
   justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 18px;
 }
 .results-banner .stadium {
   right: auto;
@@ -99,15 +101,17 @@
   display: flex;
   align-items: stretch;
   justify-content: flex-end;
-  gap: 0;
-  min-width: 0;
+  flex: 1 0 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  row-gap: 14px;
 }
 .podium button {
   display: flex;
   align-items: center;
   text-align: left;
   gap: 13px;
-  min-width: 0;
+  min-width: max-content;
   color: white;
   padding: 10px clamp(14px, 2.1vw, 38px);
   position: relative;
@@ -133,9 +137,11 @@
 }
 .podium strong {
   font: var(--headline);
-  font-size: clamp(29px, 2.8vw, 48px);
+  font-size: clamp(28px, 2.4vw, 38px);
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  line-height: 1.14;
+  padding-inline: 0.1em;
 }
 .podium b {
   color: #d4eef1;
@@ -505,6 +511,17 @@
     font-size: 12px;
   }
 }
+@media (min-width: 1021px) and (max-width: 1280px) {
+  .podium button {
+    flex-direction: column;
+    text-align: center;
+    gap: 6px;
+    padding: 0 16px;
+  }
+  .podium img {
+    width: 52px;
+  }
+}
 @media (max-width: 1020px) {
   .team-columns {
     grid-template-columns: minmax(0, 1.48fr) minmax(286px, 1fr);
@@ -557,7 +574,7 @@
     padding: 0 17px;
   }
   .podium strong {
-    font-size: 25px;
+    font-size: 24px;
   }
   .ranking .member strong,
   .feed .log-main .name {

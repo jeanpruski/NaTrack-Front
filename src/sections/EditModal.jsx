@@ -395,7 +395,7 @@ export function ImportForm({ run, target, owner, canShare, published, onImport }
   );
 }
 
-export function Account({ user, profile, logout, run, token, refresh, onVisibility, openImport, exportAll }) {
+export function Account({ user, permissions, profile, logout, run, token, refresh, onVisibility, openImport, exportAll }) {
   const [status, setStatus] = useState(null);
   const [withdrawn, setWithdrawn] = useState(null);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -442,6 +442,7 @@ export function Account({ user, profile, logout, run, token, refresh, onVisibili
         <UserRound size={17} />
         Voir mon profil · {user.name}
       </button>
+      {permissions}
       <div className="inline csv-actions">
         <button className="btn" onClick={openImport}>
           <FileUp size={16} />
@@ -463,7 +464,7 @@ export function Account({ user, profile, logout, run, token, refresh, onVisibili
             <strong>Rendre publiques mes séances synchronisées</strong><br />
             Même sans connexion, chacun verra mon prénom, la date, le sport, la distance et la durée
             de mes séances passées et à venir, y compris celles marquées « Moi uniquement » sur Strava.
-            Les titres, horaires et tracés GPS restent privés.
+            Les titres et horaires restent privés. Seules les personnes que tu autorises séparément peuvent voir tes tracés Strava.
           </span>
         </label>
       )}

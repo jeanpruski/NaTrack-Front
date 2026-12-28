@@ -10,6 +10,14 @@ export const colors = ["#baff37", "#4cdfff", "#1af5ae", "#52a4ff", "#b996ff"];
 const speedColors = ["#1781fe", "#009dda", "#0db9b6", "#00cf91", "#61da34", "#b5f832"];
 const streetURL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
+// Leaflet 1.9 peut garder un dessin programmé après un recadrage suivi
+// d'une fermeture immédiate (changement de profil ou retrait d'accès).
+const RouteCanvas = L.Canvas.extend({
+  _redraw() {
+    if (this._map && this._ctx) L.Canvas.prototype._redraw.call(this);
+  },
+});
+
 function paint(layer, rows, mode, series, selection) {
   function stroke(points, color, weight = 4, opacity = 1) {
     return L.polyline(points, { color, weight, opacity, interactive: false, smoothFactor: 0.6 }).addTo(layer);
@@ -118,7 +126,7 @@ export default function TrackMap({
       maxZoom: 19,
       minZoom: 0,
       scrollWheelZoom: false,
-      preferCanvas: true,
+      renderer: new RouteCanvas(),
       dragging: !compact,
       touchZoom: !compact,
       doubleClickZoom: !compact,

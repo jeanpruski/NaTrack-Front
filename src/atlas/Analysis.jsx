@@ -9,13 +9,14 @@ import {
   Pencil,
   RefreshCw,
 } from "lucide-react";
+import { RouteRequest } from "../components/RouteAccess";
 import { apiGet, apiJson } from "../utils/api";
 import { routePoints } from "../utils/routePoints";
 import { distanceLabel, duration, number, speed, sports } from "../utils/appUtils";
 import { MapView } from "./MapView";
 import { compareSplits, paceLabel, sameRoute, seriesFor, signed, track } from "./geometry";
 
-function useDetail(session, token, analysis) {
+function useDetail(session, token, analysis, shared = false) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({});
   const id = encodeURIComponent(session?.id);
@@ -25,28 +26,36 @@ function useDetail(session, token, analysis) {
       ? ""
       : linked
         ? "/me/sessions/" + id + "/route" + (analysis ? "?analysis=1" : "")
-        : Number(session.has_route)
-          ? "/sessions/" + id + "/team-route"
-          : "";
+        : shared
+          ? "/users/" +
+            encodeURIComponent(session.user_id) +
+            "/route-previews?year=" +
+            session.date.slice(0, 4) +
+            "&session=" +
+            id
+          : Number(session.has_route)
+            ? "/sessions/" + id + "/team-route"
+            : "";
   useEffect(() => {
     if (!url) return;
     const controller = new AbortController();
     apiGet(url, token, controller.signal)
-      .then((data) => {
+      .then((result) => {
+        const data = shared ? result.find((row) => String(row.id) === String(session?.id)) || {} : result;
         if (!controller.signal.aborted)
           setState({
             url,
             token,
             attempt,
             ...data,
-            points: linked ? routePoints(data.polyline) : data.points,
+            points: linked || shared ? routePoints(data.polyline) : data.points,
           });
       })
       .catch((e) => {
         if (!controller.signal.aborted) setState({ url, token, attempt, error: e.message });
       });
     return () => controller.abort();
-  }, [url, token, attempt, linked]);
+  }, [url, token, attempt, linked, shared, session?.id]);
   const ready = url && state.url === url && state.token === token && state.attempt === attempt;
   return { ...(ready ? state : {}), loading: !!url && !ready, retry: () => setAttempt((a) => a + 1) };
 }
@@ -312,8 +321,21 @@ function Comparison({ current, other, detail, token, rows, onBack }) {
   );
 }
 
-export function ActivityRoute({ session, token, member, run, onSynced, onEdit, onProfile, gps, onMap }) {
-  const detail = useDetail(session, token, true);
+export function ActivityRoute({
+  session,
+  token,
+  member,
+  run,
+  onSynced,
+  onEdit,
+  onProfile,
+  gps,
+  onMap,
+  access,
+}) {
+  const requestable = session.synced && !session.strava_activity_id && !session.from_archive;
+  const shared = !!(requestable && access?.allowed(session.user_id));
+  const detail = useDetail(session, token, true, shared);
   const { points, loading, error, samples } = detail;
   const linked = !!session.strava_activity_id,
     strength = session.type === "strength",
@@ -360,11 +382,13 @@ export function ActivityRoute({ session, token, member, run, onSynced, onEdit, o
     );
   const msg = session.from_archive
     ? "Fichier partagé sans tracé GPS."
-    : session.synced && !linked
-      ? "Tracé GPS réservé au propriétaire."
-      : !token && Number(session.has_route)
-        ? "Connecte-toi pour voir ce parcours partagé."
-        : error || "Aucun tracé GPS disponible pour cette séance.";
+    : shared
+      ? error || "Cette séance n’a pas de tracé partagé."
+      : session.synced && !linked
+        ? "Tracé GPS privé."
+        : !token && Number(session.has_route)
+          ? "Connecte-toi pour voir ce parcours partagé."
+          : error || "Aucun tracé GPS disponible pour cette séance.";
   return (
     <article className="analysis">
       <div className={"analysis-top" + (strength ? " strength-only" : "")}>
@@ -436,6 +460,7 @@ export function ActivityRoute({ session, token, member, run, onSynced, onEdit, o
               <div className="route-empty">
                 <MapPinOff size={24} />
                 {msg}
+                {requestable && <RouteRequest access={access} member={member} />}
                 {error && (
                   <button className="text-btn" onClick={detail.retry}>
                     Réessayer

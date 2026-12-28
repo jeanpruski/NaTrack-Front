@@ -1,0 +1,105 @@
+.gps-request {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.gps-request span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.gps-request [role="alert"] {
+  white-space: normal;
+  max-width: 230px;
+}
+.route-empty .gps-request {
+  margin-top: 6px;
+}
+.route-empty .gps-request .text-btn {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.account {
+  position: relative;
+}
+.gps-count,
+.gps-permissions summary b {
+  display: inline-grid;
+  place-items: center;
+  background: var(--lime);
+  color: #031e2e;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.gps-count {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.form .gps-permissions {
+  border-block: 1px solid var(--line);
+  padding-block: 13px;
+}
+.gps-permissions summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.form .gps-permissions p {
+  margin: 8px 0;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.gps-permissions h4 {
+  margin: 18px 0 8px;
+}
+.permission-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  padding: 11px 0;
+}
+.permission-row > strong {
+  overflow-wrap: anywhere;
+}
+.permission-row > small {
+  grid-column: 1;
+}
+.permission-row > :last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 12px;
+}
+.permission-row .btn {
+  padding: 7px 12px;
+  min-height: 34px;
+}
+@media (max-width: 540px) {
+  .permission-row > :last-child {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 6px;
+  }
+  .profile-bar .gps-request {
+    order: 4;
+    width: 100%;
+    justify-items: start;
+  }
+}
+
+.analysis-map .route-empty {
+  display: grid;
+  padding: 18px;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+}

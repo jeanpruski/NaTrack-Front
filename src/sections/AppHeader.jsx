@@ -27,6 +27,7 @@ export function AppHeader({
   navigate,
   user,
   onAccount,
+  gpsCount,
   onPersonal,
   onAdd,
   isDark,
@@ -86,10 +87,21 @@ export function AppHeader({
             className={user ? "account" : "btn primary"}
             onClick={onAccount}
             aria-label={user ? "Mon compte" : "Connexion"}
+            aria-describedby={gpsCount ? "gps-inbox" : undefined}
           >
             {user ? (
               <>
                 <span className="avatar">{user.name[0]}</span>
+                {!!gpsCount && (
+                  <span
+                    className="gps-count"
+                    id="gps-inbox"
+                    aria-label={gpsCount + " demande(s) GPS en attente"}
+                    title="Demandes GPS en attente"
+                  >
+                    {gpsCount}
+                  </span>
+                )}
                 <ChevronDown size={15} />
               </>
             ) : (

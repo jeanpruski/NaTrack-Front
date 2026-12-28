@@ -7,7 +7,7 @@ const empty = new Map();
 
 // Les résumés publics ne contiennent jamais de référence externe. Les GPX saisis
 // à la main conservent le contrôle d'accès de la route de partage existante.
-export function useTracks(rows, token, owner, revision) {
+export function useTracks(rows, token, owner, revision, sharedProfile = null) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({});
   const plan = useMemo(() => {
@@ -16,18 +16,23 @@ export function useTracks(rows, token, owner, revision) {
       shared = [];
     for (const row of rows) {
       if (row.type === "strength") continue;
-      if (owner && row.strava_activity_id) years.add(row.date.slice(0, 4));
-      else if (Number(row.has_route)) shared.push(row.id);
+      if (
+        (owner && row.strava_activity_id) ||
+        (sharedProfile && row.user_id === sharedProfile && row.synced && !row.from_archive)
+      ) {
+        years.add(row.date.slice(0, 4));
+      } else if (Number(row.has_route)) shared.push(row.id);
     }
-    return years.size || shared.length ? JSON.stringify({ years: [...years], shared }) : "";
-  }, [rows, token, owner]);
+    return years.size || shared.length ? JSON.stringify({ years: [...years], shared, sharedProfile }) : "";
+  }, [rows, token, owner, sharedProfile]);
   useEffect(() => {
     if (!plan) {
       setState({});
       return;
     }
     const ctrl = new AbortController();
-    const { years, shared } = JSON.parse(plan);
+    const { years, shared, sharedProfile: memberId } = JSON.parse(plan);
+    const base = memberId ? "/users/" + encodeURIComponent(memberId) : "/me";
     const results = new Map();
     const save = (id, points, elevation_m) => {
       if (points?.length > 1)
@@ -37,7 +42,7 @@ export function useTracks(rows, token, owner, revision) {
       let error = "";
       const tasks = [
         ...years.map((year) => async () => {
-          const data = await apiGet("/me/route-previews?year=" + year, token, ctrl.signal);
+          const data = await apiGet(base + "/route-previews?year=" + year, token, ctrl.signal);
           for (const item of data) save(item.id, routePoints(item.polyline), item.elevation_m);
         }),
         ...shared.map((id) => async () => {

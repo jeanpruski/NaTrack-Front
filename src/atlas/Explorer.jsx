@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { usePageState } from "../hooks/usePageState";
 import dayjs from "dayjs";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPinOff, RefreshCw } from "lucide-react";
 import { SportIcon } from "../components/Sport";
@@ -59,8 +60,10 @@ function SessionPreview({ row, gps, onOpen }) {
 export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
   const first = dayjs(period.from || rows.at(-1)?.date).startOf("month");
   const last = dayjs(period.to || rows[0]?.date).startOf("month");
-  const [month, setMonth] = useState(() => dayjs(rows[0]?.date || period.to || undefined).startOf("month"));
-  const [picked, setPicked] = useState(null);
+  const [monthKey, selectMonth] = usePageState("month", rows[0]?.date || period.to || undefined);
+  const month = dayjs(monthKey).startOf("month");
+  const setMonth = (next) => selectMonth(dateKey(next));
+  const [picked, setPicked] = usePageState("picked", null);
   const items = rows.filter((r) => r.date.startsWith(month.format("YYYY-MM")));
   const stats = statsFor(items);
   const active = items.find((r) => r.id === picked) || items[0];

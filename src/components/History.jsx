@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { usePageState } from "../hooks/usePageState";
+import React from "react";
 import dayjs from "dayjs";
 import {
   Activity,
@@ -32,7 +33,7 @@ export function PersonalHistory({ listKey, ...props }) {
 
 export function History(props) {
   const { onMore, profile } = props;
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = usePageState("query", "");
   return (
     <section className={onMore ? "panel history feed" : profile ? "panel history" : "panel history journal"}>
       <div className="panel-head">
@@ -80,7 +81,7 @@ function HistoryList({
   pending,
   user,
 }) {
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = usePageState("pageSize", 20);
   const names = new Map(users.map((u) => [u.id, u]));
   const filtered = query
     ? rows.filter((s) =>

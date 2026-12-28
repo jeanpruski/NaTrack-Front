@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import { usePageState } from "../hooks/usePageState";
+import React, { useMemo } from "react";
 import { ArrowRight, ChevronRight, LockKeyhole, Trophy, Search } from "lucide-react";
 import { duration, km, landTypes, plural, sports, statsFor, types } from "../utils/appUtils";
 import { Medal } from "./Scoreboard";
@@ -43,7 +44,7 @@ export function Ranking({
     ? statsFor(myRows)
     : null;
   const breakdown = mode === "land" ? landTypes : types;
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = usePageState("query", "");
   const ranked = useMemo(() => ranking ?? rankingFor(users, rows, byTime), [ranking, users, rows, byTime]);
   const metric = byTime ? "strength" : "distance";
   const first = ranked[0]?.[metric] || 1;

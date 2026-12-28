@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
   ArrowLeft,
@@ -10,6 +10,8 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
+import { useRouteAccess } from "./hooks/useRouteAccess";
+import { RoutePermissions, RouteRequest } from "./components/RouteAccess";
 import { useAppData } from "./hooks/useAppData";
 import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
@@ -48,6 +50,7 @@ export default function App() {
   const { user, token, login, logout, setSyncVisibility } = useEditAuth();
   const theme = useTheme();
   const [route, setRoute] = useState(readRoute);
+  const restore = useRef(null);
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -61,6 +64,8 @@ export default function App() {
   const refresh = () => setRevision((n) => n + 1);
   const data = useAppData({ user, token, route, revision });
   const { users, sessions, loading, error, refreshing, profile, own } = data;
+  const access = useRouteAccess(user, token, revision);
+  const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
   const canEdit = profile && (own || user?.role === "admin");
   const matching = useMemo(
     () => sessions.filter((s) => (!profile || s.user_id === profile.id) && matchesSport(s.type, mode)),
@@ -99,13 +104,39 @@ export default function App() {
       const target = { ...route, ...next };
       if (next.path && next.view === undefined) delete target.view;
       setFocusRoute(null);
-      window.history[replace ? "replaceState" : "pushState"]({}, "", urlFor(target));
+      const { history } = window;
+      const href = urlFor(target);
+      if (href === urlFor(route)) {
+        setModal(null);
+        return;
+      }
+      restore.current = null;
+      if (replace) {
+        history.replaceState({ internal: history.state?.internal }, "", href);
+      } else {
+        history.replaceState(
+          {
+            ...history.state,
+            scroll: window.scrollY,
+            activity: modal?.kind === "route" ? modal.session.id : null,
+          },
+          "",
+        );
+        history.pushState({ internal: true }, "", href);
+      }
       setRoute(target);
       setModal(null);
       if (!replace) window.scrollTo(0, 0);
     },
-    [route],
+    [route, modal],
   );
+  const goBack = () => {
+    if (window.history.state?.internal) window.history.back();
+    else {
+      go({ path: "/" }, true);
+      window.scrollTo(0, 0);
+    }
+  };
   const openProfile = (member) => go({ path: profilePath(member) });
 
   // Le spinner peut être visible avant React. Le délai et les requêtes avancent en parallèle.
@@ -133,13 +164,20 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     if (params.has("strava"))
       setNotice(params.get("strava") === "connected" ? "Strava connecté" : "Connexion Strava impossible");
-    window.history.replaceState({}, "", urlFor(readRoute()));
-    const onPop = () => {
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    window.history.replaceState(window.history.state, "", urlFor(readRoute()));
+    const onPop = (event) => {
+      restore.current = event.state || {};
+      setFocusRoute(null);
       setRoute(readRoute());
       setModal(null);
     };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return () => {
+      window.history.scrollRestoration = previous;
+      window.removeEventListener("popstate", onPop);
+    };
   }, []);
   useEffect(() => {
     if (!user || archive) return;
@@ -183,6 +221,15 @@ export default function App() {
     const member = session.strava_activity_id ? user : profile || users.find((u) => u.id === session.user_id);
     if (member) open("route", member, session);
   };
+  useLayoutEffect(() => {
+    if (!restore.current || starting) return;
+    const { scroll, activity } = restore.current;
+    restore.current = null;
+    window.scrollTo(0, scroll || 0);
+    // Reconstruire la fiche uniquement si la séance est encore visible pour ce compte.
+    const session = activity && feed.find((row) => row.id === activity);
+    if (session) showActivity(session);
+  });
   const showDay = (events) => {
     if (events.length === 1) showActivity(events[0]);
     else if (events.length) setModal({ kind: "day", date: events[0].date });
@@ -205,10 +252,13 @@ export default function App() {
     profile ? rows : myRows,
     (profile && (own || user?.tracker_active !== false)) || routeOwner ? token : "",
     own || routeOwner,
-    revision,
+    sharedProfile ? access.revision : revision,
+    sharedProfile,
   );
   const mapAvailable =
-    own || (token && user?.tracker_active !== false && rows.some((r) => Number(r.has_route)));
+    own ||
+    !!sharedProfile ||
+    (token && user?.tracker_active !== false && rows.some((r) => Number(r.has_route)));
   const overview = profile && view !== "calendrier" && (view !== "carte" || !mapAvailable);
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
@@ -281,6 +331,7 @@ export default function App() {
         route={route}
         navigate={go}
         user={user}
+        gpsCount={access.count}
         onAccount={() => open(user ? "account" : "login")}
         onPersonal={() => openProfile(user)}
         onAdd={() => open("add", canEdit ? profile : user)}
@@ -290,7 +341,7 @@ export default function App() {
       <main className="wrap">
         {isProfile && (
           <div className="profile-bar">
-            <button className="text-btn" onClick={() => go({ path: "/" })}>
+            <button className="text-btn" onClick={goBack}>
               <ArrowLeft size={16} /> Retour
             </button>
             {profile && (
@@ -312,6 +363,7 @@ export default function App() {
                     </button>
                   )}
                 </div>
+                {!own && <RouteRequest access={access} member={profile} />}
                 {canEdit && (
                   <div className="file-actions">
                     <button className="text-btn" onClick={() => open("import", profile)}>
@@ -484,6 +536,7 @@ export default function App() {
                 <ActivityRoute
                   key={routeSession.id}
                   gps={gps}
+                  access={access}
                   onMap={
                     profile && view !== "carte" && mapAvailable && gps.results.has(String(routeSession.id))
                       ? () => {
@@ -528,6 +581,7 @@ export default function App() {
                   run={run}
                   token={token}
                   user={user}
+                  permissions={user.tracker_active && <RoutePermissions access={access} users={users} />}
                   profile={() => openProfile(user)}
                   logout={() => {
                     logout();
