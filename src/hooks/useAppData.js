@@ -1,243 +1,137 @@
 import { useEffect, useState } from "react";
 import { apiGet } from "../utils/api";
-import { normalizeSession } from "../utils/appUtils";
+import { byRecent, normalizeSession } from "../utils/appUtils";
+import { profilePath } from "../utils/routing";
 
-export function useAppData({ authToken, isAuth, setError }) {
-  const [sessions, setSessions] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [seasons, setSeasons] = useState([]);
-  const [activeSeasonInfo, setActiveSeasonInfo] = useState(null);
-  const [newsItems, setNewsItems] = useState([]);
-  const [newsLoading, setNewsLoading] = useState(false);
-  const [newsError, setNewsError] = useState("");
-  const [notifications, setNotifications] = useState([]);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [notificationsError, setNotificationsError] = useState("");
-  const [activeChallenge, setActiveChallenge] = useState(null);
-  const [sessionLikes, setSessionLikes] = useState(new Set());
-  const [cardResults, setCardResults] = useState([]);
-  const [userCardResults, setUserCardResults] = useState([]);
-
-  const refreshSessions = async ({ shouldUpdate, from, to, type, userId, basePath } = {}) => {
-    try {
-      const params = new URLSearchParams();
-      if (from) params.set("from", from);
-      if (to) params.set("to", to);
-      if (type) params.set("type", type);
-      if (userId) params.set("user_id", userId);
-      const qs = params.toString();
-      const endpoint = basePath || "/sessions";
-      const shouldSendAuth = endpoint.startsWith("/me/") || endpoint.startsWith("/users/") && !endpoint.includes("/public");
-      const data = await apiGet(qs ? `${endpoint}?${qs}` : endpoint, shouldSendAuth ? authToken : undefined);
-      const normalized = (data || []).map((s) => normalizeSession(s));
-      if (shouldUpdate && !shouldUpdate()) return;
-      setSessions(normalized);
-      if (setError) setError("");
-    } catch (e) {
-      if (shouldUpdate && !shouldUpdate()) return;
-      if (setError) setError("Chargement impossible : " + (e?.message || "erreur inconnue"));
-    }
-  };
-
-  const refreshUsers = async () => {
-    try {
-      const data = await apiGet("/users/public");
-      setUsers(data || []);
-    } catch {
-      setUsers([]);
-    }
-  };
-
-  const refreshNews = async () => {
-    setNewsLoading(true);
-    setNewsError("");
-    try {
-      const data = await apiGet("/news");
-      setNewsItems(Array.isArray(data) ? data : []);
-    } catch (e) {
-      setNewsItems([]);
-      setNewsError(e?.message || "Erreur news");
-    } finally {
-      setNewsLoading(false);
-    }
-  };
-
-  const refreshNotifications = async () => {
-    if (!isAuth || !authToken) {
-      setNotifications([]);
-      setNotificationsError("");
-      return;
-    }
-    setNotificationsLoading(true);
-    setNotificationsError("");
-    try {
-      const data = await apiGet("/me/notifications?limit=50", authToken);
-      setNotifications(Array.isArray(data) ? data : []);
-    } catch (e) {
-      setNotifications([]);
-      setNotificationsError(e?.message || "Erreur notifications");
-    } finally {
-      setNotificationsLoading(false);
-    }
-  };
-
-  const refreshSessionLikes = async () => {
-    if (!isAuth || !authToken) {
-      setSessionLikes(new Set());
-      return;
-    }
-    try {
-      const data = await apiGet("/me/session-likes", authToken);
-      const ids = Array.isArray(data) ? data : data?.session_ids || [];
-      setSessionLikes(new Set(ids.map((id) => String(id))));
-    } catch {
-      setSessionLikes(new Set());
-    }
-  };
-
-  const refreshCardResults = async () => {
-    if (!isAuth || !authToken) {
-      setCardResults([]);
-      return;
-    }
-    try {
-      const data = await apiGet("/me/card-results", authToken);
-      setCardResults(Array.isArray(data) ? data : []);
-    } catch {
-      setCardResults([]);
-    }
-  };
-
-  const refreshUserCardResults = async () => {
-    if (!isAuth || !authToken) {
-      setUserCardResults([]);
-      return;
-    }
-    try {
-      const data = await apiGet("/me/user-card-results", authToken);
-      setUserCardResults(Array.isArray(data) ? data : []);
-    } catch {
-      setUserCardResults([]);
-    }
-  };
-
-  const refreshChallenge = async () => {
-    if (!isAuth || !authToken) {
-      setActiveChallenge(null);
-      return;
-    }
-    try {
-      const data = await apiGet("/me/challenge", authToken);
-      setActiveChallenge(data?.challenge || null);
-    } catch {
-      setActiveChallenge(null);
-    }
-  };
+// Les données privées restent dans une requête et un état distincts du tableau public.
+export function useAppData({ user, token, route, revision }) {
+  const [roster, setRoster] = useState({ users: [], ready: false });
+  const [load, setLoad] = useState({});
+  const [personal, setPersonal] = useState({});
+  const [likes, setLikes] = useState([]);
+  const [news, setNews] = useState({});
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const data = await apiGet("/users/public");
-        if (alive) setUsers(data || []);
-      } catch {
-        if (!alive) return;
-        setUsers([]);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    const ctrl = new AbortController();
+    apiGet("/users/public", null, ctrl.signal)
+      .then((users) => {
+        if (!ctrl.signal.aborted)
+          setRoster({
+            users: users.filter((u) => !Number(u.is_bot)).map((u) => ({ ...u, id: String(u.id) })),
+            ready: true,
+          });
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted)
+          setRoster((last) => ({ ...last, error: "Impossible de charger l’équipe." }));
+      });
+    return () => ctrl.abort();
+  }, [revision]);
+
+  const { path } = route;
+  const archive = path === "/events";
+  const isProfile = path.startsWith("/user/");
+  // Un ancien membre peut toujours consulter ses propres données et les exporter.
+  const profile = isProfile
+    ? roster.users.find((u) => profilePath(u) === path) ||
+      (user && profilePath(user) === path ? { ...user, id: String(user.id) } : null)
+    : null;
+  const owner = profile && profile.id === String(user?.id);
+  const restoringUser = !archive && !!token && !user;
+  const wait = archive || (isProfile && !profile) || restoringUser;
+  // Les années disponibles dépendent de tout l’historique visible, avant le filtre de période.
+  const url = owner ? "/me/sessions" : profile ? `/users/${profile.id}/sessions/public` : "/sessions";
+  const privateToken = owner ? token : "";
+  const teamToken = !owner && user && user.tracker_active !== false ? token : "";
+  const key = `${profile?.id || "public"}${url}/${teamToken ? user.id : ""}`;
+  const profileId = profile?.id;
+  const personalId = user && !isProfile && !archive ? String(user.id) : "";
+  useEffect(() => {
+    if (!personalId || !token) {
+      setPersonal({});
+      return;
+    }
+    const ctrl = new AbortController();
+    apiGet("/me/sessions", token, ctrl.signal)
+      .then((rows) => {
+        if (ctrl.signal.aborted) return;
+        const sessions = rows.map(normalizeSession)
+          .filter((s) => s.user_id === personalId && s.type)
+          .sort(byRecent);
+        setPersonal({ id: personalId, sessions });
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setPersonal({ id: personalId, error: true });
+      });
+    return () => ctrl.abort();
+  }, [personalId, token, revision]);
+  useEffect(() => {
+    if (wait) return;
+    const ctrl = new AbortController();
+    Promise.all([
+      apiGet(url, privateToken, ctrl.signal),
+      teamToken ? apiGet("/team/imports", teamToken, ctrl.signal) : [],
+    ])
+      .then(([publicOrOwn, shared]) => {
+        // Une préférence peut changer entre ces deux requêtes. Le résumé à jour prime sur le fichier.
+        const listed = new Set(publicOrOwn.map((s) => s.id));
+        const rows = publicOrOwn.concat(shared.filter((s) =>
+          !listed.has(s.id) && (!profileId || String(s.user_id) === profileId)
+        ));
+        if (ctrl.signal.aborted) return;
+        const sessions = rows
+          .map(normalizeSession)
+          .filter((s) => s.type && !Number(s.is_bot) && (privateToken || !s.strava_activity_id))
+          .sort(byRecent);
+        setLoad({ key, revision, sessions });
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setLoad({ key, revision, error: "Impossible de charger les séances." });
+      });
+    return () => ctrl.abort();
+  }, [key, url, privateToken, teamToken, profileId, revision, wait]);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const data = await apiGet("/seasons");
-        if (!alive) return;
-        setSeasons(Array.isArray(data) ? data : []);
-      } catch {
-        if (!alive) return;
-        setSeasons([]);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    setLikes([]);
+    if (!token) return;
+    const ctrl = new AbortController();
+    apiGet("/me/session-likes", token, ctrl.signal)
+      .then((ids) => {
+        if (!ctrl.signal.aborted) setLikes(ids.map(String));
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [token, revision]);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const data = await apiGet("/season/active");
-        if (!alive) return;
-        if (data && data.season_number !== null && data.season_number !== undefined) {
-          setActiveSeasonInfo(data);
-        } else {
-          setActiveSeasonInfo(null);
-        }
-      } catch {
-        if (!alive) return;
-        setActiveSeasonInfo(null);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    setNewsLoading(true);
-    setNewsError("");
-    (async () => {
-      try {
-        const data = await apiGet("/news");
-        if (!alive) return;
-        setNewsItems(Array.isArray(data) ? data : []);
-      } catch (e) {
-        if (!alive) return;
-        setNewsItems([]);
-        setNewsError(e?.message || "Erreur news");
-      } finally {
-        if (alive) setNewsLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (!archive) return;
+    const ctrl = new AbortController();
+    apiGet("/news", null, ctrl.signal)
+      .then((rows) => setNews({ rows }))
+      .catch(() => {
+        if (!ctrl.signal.aborted) setNews({ error: "Archive indisponible." });
+      });
+    return () => ctrl.abort();
+  }, [archive, revision]);
 
   return {
-    sessions,
-    setSessions,
-    users,
-    seasons,
-    activeSeasonInfo,
-    newsItems,
-    newsLoading,
-    newsError,
-    notifications,
-    notificationsLoading,
-    notificationsError,
-    activeChallenge,
-    sessionLikes,
-    cardResults,
-    userCardResults,
-    refreshSessions,
-    refreshUsers,
-    refreshNews,
-    refreshNotifications,
-    refreshSessionLikes,
-    refreshCardResults,
-    refreshUserCardResults,
-    refreshChallenge,
-    setNotifications,
-    setNotificationsError,
-    setSessionLikes,
-    setActiveChallenge,
-    setUserCardResults,
+    ...roster,
+    news,
+    likes,
+    setLikes,
+    profile,
+    own: owner,
+    ownRows: personal.id === personalId ? personal.sessions || [] : [],
+    personalLoading: !!personalId && personal.id !== personalId,
+    personalError: personal.id === personalId && personal.error,
+    sessions: !wait && load.key === key ? load.sessions || [] : [],
+    changeLikes: (id, count) =>
+      setLoad((last) => ({
+        ...last,
+        sessions: last.sessions?.map((s) => (s.id === id ? { ...s, likes_count: count } : s)),
+      })),
+    loading: !roster.ready || restoringUser || (!wait && load.key !== key),
+    refreshing: !wait && load.revision !== revision,
+    error: roster.error || (load.key === key && load.error),
   };
 }

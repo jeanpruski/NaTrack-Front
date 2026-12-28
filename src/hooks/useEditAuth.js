@@ -3,14 +3,20 @@ import { API_BASE } from "../utils/api";
 
 export function useEditAuth() {
   const [token, setToken] = useState(() => {
-    try { return localStorage.getItem("auth_token") || ""; } catch { return ""; }
+    try {
+      return localStorage.getItem("auth_token") || "";
+    } catch {
+      return "";
+    }
   });
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(false);
   const isAuth = !!token;
 
   const logout = () => {
-    try { localStorage.removeItem("auth_token"); } catch {}
+    try {
+      localStorage.removeItem("auth_token");
+    } catch {}
     setToken("");
     setUser(null);
   };
@@ -38,7 +44,9 @@ export function useEditAuth() {
         if (alive) setChecking(false);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [token]);
 
   const login = async ({ email, password }) => {
@@ -48,14 +56,20 @@ export function useEditAuth() {
       body: JSON.stringify({ email, password }),
       credentials: "same-origin",
     });
-    if (!r.ok) throw new Error("invalid");
+    if (!r.ok) throw new Error("Adresse e-mail ou mot de passe incorrect.");
     const data = await r.json();
     const nextToken = data?.token || "";
-    if (!nextToken) throw new Error("invalid");
-    try { localStorage.setItem("auth_token", nextToken); } catch {}
+    if (!nextToken) throw new Error("Adresse e-mail ou mot de passe incorrect.");
+    try {
+      localStorage.setItem("auth_token", nextToken);
+    } catch {}
     setToken(nextToken);
     setUser(data?.user || null);
+    return data.user;
   };
 
-  return { token, user, isAuth, checking, login, logout };
+  const setSyncVisibility = (published) =>
+    setUser((current) => current && { ...current, publish_synced_stats: published });
+
+  return { token, user, isAuth, checking, login, logout, setSyncVisibility };
 }

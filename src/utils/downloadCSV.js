@@ -1,19 +1,24 @@
+export function toCSV(rows) {
+  return [
+    ["Date", "Métrage (m)", "Type", "Durée (s)", "Vitesse (km/h)", "ID Strava"],
+    ...rows.map((r) => [
+      r.date,
+      r.type === "strength" ? "" : r.distance,
+      r.type,
+      r.duration_s,
+      r.type !== "strength" && r.duration_s ? ((r.distance * 3.6) / r.duration_s).toFixed(2) : "",
+      r.strava_activity_id,
+    ]),
+  ]
+    .map((row) => row.map((field) => `"${String(field ?? "").replaceAll('"', '""')}"`).join(","))
+    .join("\r\n");
+}
+
 export function downloadCSV(filename, rows) {
-  const headers = ["Date", "Métrage (m)", "Type"];
-  const csvRows = [headers, ...(rows || []).map((r) => [r.date, r.distance, r.type])];
-
-  const csv = csvRows
-    .map((r) => r.map((c) => `"${String(c ?? "").replaceAll('"', '""')}"`).join(","))
-    .join("\n");
-
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
+  const blob = new Blob(["\uFEFF" + toCSV(rows)], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
-  a.href = url;
-  a.download = filename || "export.csv";
-  a.style.display = "none";
-  document.body.appendChild(a);
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
   a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

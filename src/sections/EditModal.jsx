@@ -1,249 +1,593 @@
-import React, { useEffect, useState } from "react";
-import { AddSessionForm } from "../components/AddSessionForm";
-import { History } from "../components/History";
-import { HEADER_SURFACE_CLASS, HEADER_TOP_PADDING_STYLE } from "../constants/layout";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Download, FileUp, LogOut, RefreshCw, Trash2, UserRound, X } from "lucide-react";
+import { TeamRouteInput } from "../components/TeamRouteInput";
+import { SportSwitch } from "../components/Sport";
+import { dateKey, distanceLabel, duration, plural, speed, sports, secondsFromSpeed } from "../utils/appUtils";
+import { apiGet, apiJson } from "../utils/api";
+import { readActivities } from "../utils/parseCSV";
 
-export function EditModal({
-  open,
-  onClose,
-  isBusy,
-  isAuth,
-  verifyAndLogin,
-  logout,
-  sessions,
-  readOnly = false,
-  targetName,
-  loggedUserName,
-  onAdd,
-  onEdit,
-  onDelete,
-  onExport,
-  onImport,
-  isAdmin,
-  initialTab = "options",
-}) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState("");
-  const [tab, setTab] = useState("options"); // options | history
-
+export function Modal({ title, onClose, children, className }) {
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
-    if (!open) {
-      setEmail("");
-      setPassword("");
-      setErr("");
-      setTab("options");
-      return;
-    }
-    setTab(initialTab || "options");
-  }, [open, initialTab]);
-
-  if (!open) return null;
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr("");
+    const node = ref.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  const run = async (action) => {
+    setError("");
+    setBusy(true);
     try {
-      await verifyAndLogin({ email, password });
-    } catch {
-      setErr("Identifiants invalides");
+      await action();
+    } catch (e) {
+      setError(e.message || "Opération impossible.");
+    } finally {
+      setBusy(false);
     }
   };
-
-  const handleClose = () => {
-    if (isBusy) return;
-    onClose();
-  };
-
-  const disabledCls = "opacity-60 cursor-not-allowed";
-
   return (
-    <div className="fixed inset-0 z-50" onClick={handleClose}>
-      <div
-        className="absolute inset-0 bg-black/35 backdrop-blur-md pointer-events-none"
-        aria-hidden="true"
+    <dialog
+      className={className}
+      ref={ref}
+      aria-labelledby="modal-heading"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(e) => {
+        if (!busy && e.target === ref.current) onClose();
+      }}
+    >
+      <div className="dialog-content">
+        <div className="panel-head">
+          <h2 id="modal-heading">{title}</h2>
+          <button className="icon-btn" disabled={busy} onClick={onClose} aria-label="Fermer">
+            <X size={20} />
+          </button>
+        </div>
+        <fieldset disabled={busy}>{children(run, busy)}</fieldset>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+export function Login({ run, login }) {
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(e.currentTarget));
+        run(() => login(data));
+      }}
+    >
+      <label>
+        Adresse e-mail
+        <input name="email" type="email" autoComplete="email" required />
+      </label>
+      <label>
+        Mot de passe
+        <input name="password" type="password" autoComplete="current-password" required />
+      </label>
+      <button className="btn primary">Se connecter</button>
+    </form>
+  );
+}
+
+export function SessionForm({ run, session, mode, target, save, remove }) {
+  const [type, setType] = useState(
+    session?.type || (sports[mode] ? mode : target.preferred_sport || "run")
+  );
+  const [unit, setUnit] = useState(type === "swim" ? "m" : "km");
+  const [distance, setDistance] = useState(
+    session?.distance ? String(session.distance / (unit === "km" ? 1000 : 1)) : ""
+  );
+  const [confirm, setConfirm] = useState(false);
+  const [points, setPoints] = useState();
+  const [hours, setHours] = useState(session?.duration_s ? Math.floor(session.duration_s / 3600) : "");
+  const [mins, setMins] = useState(session?.duration_s ? Math.floor(session.duration_s / 60) % 60 : "");
+  const [secs, setSecs] = useState(session?.duration_s ? session.duration_s % 60 : "");
+  const strength = type === "strength";
+  const meters = Number(distance.replace(",", ".")) * (unit === "km" ? 1000 : 1);
+  const [inputSpeed, setInputSpeed] = useState("");
+  const [useSpeed, setUseSpeed] = useState(false);
+  const bySpeed = useSpeed && !strength;
+  const kmh = Number(inputSpeed.replace(",", "."));
+  const enteredTime = Number(hours) * 3600 + Number(mins) * 60 + Number(secs);
+  const seconds = bySpeed && inputSpeed ? secondsFromSpeed(Math.round(meters), kmh) : enteredTime;
+  const switchUnit = (next) => {
+    if (meters > 0) setDistance(String(Math.round(meters) / (next === "km" ? 1000 : 1)));
+    setUnit(next);
+  };
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const date = e.currentTarget.elements.date.value;
+        run(async () => {
+          if (strength && !(seconds > 0)) throw new Error("Indique la durée de ta séance de renforcement.");
+          if (!strength && !(meters >= 1 && Number.isFinite(meters)))
+            throw new Error("Indique une distance d’au moins un mètre.");
+          await save({
+            type,
+            date,
+            distance: strength
+              ? 0
+              : session && Math.abs(meters - session.distance) < 0.00001
+                ? session.distance
+                : Math.round(meters),
+            duration_s: seconds || null,
+            ...(!strength && points !== undefined ? { team_route: points, share_route: !!points } : {}),
+          });
+        });
+      }}
+    >
+      <p>
+        {target.name} ·{" "}
+        {session?.strava_activity_id
+          ? Number(session.summary_public) ? "Séance synchronisée · résumé public" : "Séance Strava privée"
+          : target.tracker_active === false
+            ? "Séance privée"
+            : "Séance publique"}
+      </p>
+      {session?.strava_activity_id && (
+        <p>
+          La prochaine synchronisation de cette séance reprendra les données de Strava. Pour une correction
+          durable, modifie-la dans Strava.
+        </p>
+      )}
+      <SportSwitch
+        mode={type}
+        all={false}
+        onChange={(next) => {
+          setType(next);
+          if (next === "strength") {
+            setUseSpeed(false);
+            setPoints(undefined);
+          }
+          switchUnit(next === "swim" ? "m" : "km");
+        }}
       />
-
-      <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-6">
-        <div
-          className={`flex w-full flex-col ${
-            isAuth
-              ? "max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
-              : "max-w-md"
-          }`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div
-            className={`${
-              isAuth
-                ? "flex-1 overflow-auto px-4 pb-10 pt-6 sm:px-6 sm:pb-10 sm:pt-6"
-                : ""
-            }`}
-          >
-            {!isAuth ? (
-              <form onSubmit={submit} className="mx-auto w-full">
-                <div className="rounded-2xl border border-slate-200 bg-white/90 shadow-sm dark:border-slate-700 dark:bg-slate-900/70 overflow-hidden">
-                  <div className="h-2 w-full bg-gradient-to-r from-emerald-300/70 via-lime-300/60 to-sky-400/50" />
-                  <div className="px-5 py-6">
-                    <div className="mb-5 flex flex-col items-center gap-3 text-center">
-                      <img src="/big-logo.png" alt="NaTrack" className="h-12 w-auto" />
-                      <div className="sr-only">Connexion</div>
-                    </div>
-                    <div className="text-center text-sm font-semibold text-slate-800 dark:text-slate-100">
-                      Connecte-toi pour continuer.
-                    </div>
-                    <div className="text-center text-sm text-slate-600 dark:text-slate-300">
-                      Pas encore de compte ? Contacte l’équipe.
-                      <br />
-                      Cette version est encore en alpha.
-                    </div>
-                    <div className="mt-4 grid gap-3">
-                      <input
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Email"
-                        type="email"
-                        autoComplete="email"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:ring-0 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                      />
-                      <input
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Mot de passe"
-                        type="password"
-                        autoComplete="current-password"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:ring-0 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                      />
-                    </div>
-                    {err && (
-                      <div className="mt-3 rounded-xl bg-rose-100 px-3 py-2 text-sm text-rose-700 dark:bg-rose-900/40 dark:text-rose-200">
-                        {err}
-                      </div>
-                    )}
-                    <button
-                      type="submit"
-                      className="mt-4 w-full rounded-xl bg-emerald-500/90 py-2.5 font-semibold text-white shadow-sm transition hover:bg-emerald-500"
-                    >
-                      Déverrouiller
-                    </button>
-                  </div>
-                </div>
-              </form>
-            ) : (
-              <div className="mx-auto w-full max-w-5xl">
-                {targetName && (
-                  <div className="mb-4 rounded-2xl bg-slate-50/80 px-4 py-2 text-center text-sm font-semibold text-slate-900 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:text-slate-100 dark:ring-slate-700">
-                    {targetName}
-                  </div>
-                )}
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  {isAuth && (
-                    <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70">
-                      <button
-                        onClick={() => setTab("options")}
-                        disabled={isBusy}
-                        className={`px-3 py-1.5 text-sm rounded-lg ${
-                          tab === "options"
-                            ? "bg-white shadow text-slate-900 dark:bg-slate-900 dark:text-slate-100"
-                            : "text-slate-600 dark:text-slate-300"
-                        } ${isBusy ? disabledCls : ""}`}
-                      >
-                        Options
-                      </button>
-                      <button
-                        onClick={() => setTab("history")}
-                        disabled={isBusy}
-                        className={`px-3 py-1.5 text-sm rounded-lg ${
-                          tab === "history"
-                            ? "bg-white shadow text-slate-900 dark:bg-slate-900 dark:text-slate-100"
-                            : "text-slate-600 dark:text-slate-300"
-                        } ${isBusy ? disabledCls : ""}`}
-                      >
-                        Historique
-                      </button>
-                    </div>
-                  )}
-                  {isAuth && (
-                    <button
-                      onClick={logout}
-                      disabled={isBusy}
-                      className={`rounded-xl bg-rose-600 px-3 py-2 text-sm text-white hover:bg-rose-500 ${
-                        isBusy ? disabledCls : ""
-                      }`}
-                      title="Repasser en lecture seule"
-                    >
-                      🔒{" "}
-                      <span className="sm:inline">
-                        {loggedUserName ? ` ${loggedUserName}` : ""}
-                      </span>
-                    </button>
-                  )}
-                </div>
-                {tab === "options" ? (
-                  <div className="relative">
-                    <div className={readOnly ? "blur-sm pointer-events-none" : ""}>
-                      <AddSessionForm
-                        onAdd={onAdd}
-                        onExport={onExport}
-                        onImport={onImport}
-                        readOnly={isBusy || readOnly}
-                        isAdmin={isAdmin}
-                      />
-                    </div>
-                    {readOnly && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="rounded-xl bg-white/90 px-4 py-2 text-sm font-semibold text-slate-900 shadow ring-1 ring-slate-200 dark:bg-slate-900/90 dark:text-slate-100 dark:ring-slate-700">
-                          Options en lecture seule
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <History sessions={sessions} onDelete={onDelete} onEdit={onEdit} readOnly={isBusy || readOnly} />
-                )}
-              </div>
-            )}
+      <label>
+        Date
+        <input type="date" name="date" required defaultValue={session?.date || dateKey()} />
+      </label>
+      {!strength && (
+        <div className="field">
+          Distance
+          <div className="inline">
+            <input
+              aria-label="Distance"
+              inputMode="decimal"
+              placeholder={unit === "km" ? "5,2" : "1 000"}
+              value={distance}
+              onChange={(e) => setDistance(e.target.value)}
+              required
+              pattern="[0-9]+([.,][0-9]+)?"
+            />
+            <select aria-label="Unité" value={unit} onChange={(e) => switchUnit(e.target.value)}>
+              <option>km</option>
+              <option>m</option>
+            </select>
           </div>
-
-          {isBusy && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm">
-              <style>{`
-                @keyframes orbit-spin {
-                  0% { transform: rotate(0deg); }
-                  100% { transform: rotate(360deg); }
-                }
-                @keyframes opacity-pulse {
-                  0%, 100% { opacity: 1; }
-                  50% { opacity: 0.6; }
-                }
-              `}</style>
-              <div className="flex flex-col items-center gap-4">
-                <div className="relative h-32 w-32">
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <img src="/apple-touch-icon.png" alt="NaTrack" className="w-24 h-24" />
-                  </div>
-                  <div
-                    className="absolute inset-0"
-                    style={{ transform: "scaleY(0.7) rotate(-45deg)", transformOrigin: "center" }}
-                  >
-                    <div
-                      className="absolute inset-0"
-                      style={{ animation: "orbit-spin 1.4s linear infinite reverse" }}
-                      aria-hidden="true"
-                    >
-                      <span
-                        className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-2 h-3 w-3 rounded-full blur-[1px] bg-gradient-to-r from-indigo-500 to-emerald-500 dark:from-indigo-300 dark:to-emerald-300"
-                        style={{ animation: "opacity-pulse 1.5s ease-in-out infinite" }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <span className="sr-only">Chargement…</span>
-              </div>
-            </div>
+        </div>
+      )}
+      <div className="field">
+        <div className="inline flex-wrap justify-between">
+          {strength ? "Durée de la séance" : bySpeed ? "Vitesse (km/h)" : "Durée (facultative)"}
+          {!strength && (
+            <button type="button" className="text-btn" onClick={() => setUseSpeed(!bySpeed)}>
+              {bySpeed ? "Saisir une durée" : "Saisir une vitesse"}
+            </button>
           )}
         </div>
+        {bySpeed ? (
+          <input
+            aria-label="Vitesse moyenne (km/h)"
+            inputMode="decimal"
+            placeholder="Ex. 10,5"
+            value={inputSpeed}
+            onChange={(e) => setInputSpeed(e.target.value)}
+            pattern="[0-9]+([.,][0-9]+)?"
+          />
+        ) : (
+          <div className="inline time-inputs">
+            {[
+              [hours, setHours, "Heures", "h"],
+              [mins, setMins, "Minutes", "min"],
+              [secs, setSecs, "Secondes", "s"],
+            ].map(([value, setter, label, suffix], i) => (
+              <label key={label}>
+                <input
+                  aria-label={label}
+                  type="number"
+                  min="0"
+                  max={i ? 59 : 999}
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="00"
+                  value={value}
+                  onChange={(e) => setter(e.target.value)}
+                />
+                {suffix}
+              </label>
+            ))}
+          </div>
+        )}
       </div>
+      {strength && <p>Compte la séance entière, temps de repos compris.</p>}
+      {!strength && !seconds && (
+        <p>Tu peux enregistrer la distance seule et compléter la séance plus tard.</p>
+      )}
+      {!strength && seconds > 0 && meters > 0 && (
+        <p>
+          {bySpeed ? (
+            <>
+              {inputSpeed ? "Durée calculée" : "Durée conservée"} · <b>{duration(seconds)}</b>
+            </>
+          ) : (
+            <>
+              Vitesse moyenne · <b>{speed(meters, seconds)}</b>
+            </>
+          )}
+        </p>
+      )}
+      {!strength && !session?.strava_activity_id && target.tracker_active !== false && (
+        <TeamRouteInput existing={!!Number(session?.has_route)} points={points} setPoints={setPoints} run={run} />
+      )}
+      {strength && !!Number(session?.has_route) && <p>Le passage en renforcement retirera le parcours partagé.</p>}
+      <button className="btn primary">
+        <Check size={18} />
+        Enregistrer
+      </button>
+      {session &&
+        (confirm ? (
+          <div className="inline">
+            <button type="button" className="btn danger" onClick={() => run(remove)}>
+              Confirmer la suppression
+            </button>
+            <button type="button" className="btn" onClick={() => setConfirm(false)}>
+              Annuler
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="text-btn danger" onClick={() => setConfirm(true)}>
+            <Trash2 size={16} />
+            Supprimer cette séance
+          </button>
+        ))}
+    </form>
+  );
+}
+
+export const importReport = ({ created, updated, skipped }) =>
+  `${plural(created, "ajout")} · ${updated} mise${updated > 1 ? "s" : ""} à jour · ${skipped} ignorée${skipped > 1 ? "s" : ""}`;
+
+export function ImportForm({ run, target, owner, canShare, published, onImport }) {
+  const contents = useRef("");
+  const [preview, setPreview] = useState(null);
+  const [shareArchive, setShareArchive] = useState(false);
+  const [linkManual, setLinkManual] = useState(false);
+  const [progress, setProgress] = useState("");
+  const valid = preview?.rows.length && (!preview.strava || owner);
+  return (
+    <div className="form">
+      <p>
+        Pour <strong>{target.name}</strong>, choisis{" "}
+        {owner && (
+          <>
+            <b>activities.csv</b> de ton archive Strava ou{" "}
+          </>
+        )}
+        un export NaTrack. Les doublons sont ignorés et seules les durées manquantes sont complétées.
+      </p>
+      <input
+        type="file"
+        aria-label="Fichier CSV"
+        accept=".csv,text/csv"
+        onChange={(e) => {
+          const file = e.target.files[0];
+          setPreview(null);
+          setLinkManual(false);
+          setShareArchive(false);
+          if (file)
+            run(async () => {
+              contents.current = await file.text();
+              setPreview(readActivities(contents.current));
+            });
+        }}
+      />
+      {preview && (
+        <>
+          {preview.unit && (
+            <label>
+              Unité de la colonne Distance
+              <select
+                value={preview.unit}
+                onChange={(e) => setPreview(readActivities(contents.current, e.target.value))}
+              >
+                <option value="km">km</option>
+                <option value="m">m</option>
+              </select>
+            </label>
+          )}
+          <p>
+            <b>{plural(preview.rows.length, "séance")}</b>
+            {preview.ignored > 0 &&
+              ` · ${plural(preview.ignored, "ligne")} hors format ou sport non pris en charge`}
+          </p>
+          {preview.strava && !owner ? (
+            <p>Les données Strava s’importent uniquement sur son propre profil.</p>
+          ) : (
+            <>
+              <div className="preview">
+                {preview.rows.slice(0, 4).map((s, i) => (
+                  <div key={i}>
+                    {s.date} · {sports[s.type].label} ·{" "}
+                    {s.type !== "strength" && <>{distanceLabel(s.distance)} · </>}
+                    {duration(s.duration_s)}
+                  </div>
+                ))}
+              </div>
+              {canShare && preview.archive && (
+                <label className="check">
+                  <input type="checkbox" checked={shareArchive} onChange={(e) => {
+                    setShareArchive(e.target.checked);
+                    setLinkManual(false);
+                  }} />
+                  <span>
+                    Partager les séances de ce fichier avec l’équipe et les inclure au classement.
+                    Seuls les membres connectés verront la date, le sport, la distance et la durée.
+                    Aucun titre ni tracé GPS ne sera partagé.
+                  </span>
+                </label>
+              )}
+              {preview.strava && !shareArchive && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={linkManual}
+                    onChange={(e) => setLinkManual(e.target.checked)}
+                  />
+                  <span>
+                    Associer à Strava les séances manuelles de même date, sport et distance (durée pour le
+                    renforcement) si la correspondance est unique.{!published && " Elles deviendront privées."}
+                  </span>
+                </label>
+              )}
+              <p>
+                {shareArchive
+                  ? "Le partage reste celui du fichier. Pour le mettre à jour, importe le nouveau fichier. Tu peux le retirer dans Mon compte."
+                  : published
+                    ? "Les résumés des séances importées seront visibles par tout le monde, sans les titres, les horaires ni les tracés."
+                    : target.tracker_active === false
+                      ? "Ces séances resteront privées."
+                      : "Les séances avec identifiant Strava restent privées. Les saisies manuelles sont publiques."}
+              </p>
+            </>
+          )}
+          <button
+            className="btn primary"
+            disabled={!valid}
+            onClick={() =>
+              run(async () => {
+                try {
+                  await onImport(preview.rows, linkManual, shareArchive && preview.archive && canShare, setProgress);
+                } finally {
+                  setProgress("");
+                }
+              })
+            }
+          >
+            <FileUp size={17} />
+            {progress || "Confirmer l’import"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Account({ user, profile, logout, run, token, refresh, onVisibility, openImport, exportAll }) {
+  const [status, setStatus] = useState(null);
+  const [withdrawn, setWithdrawn] = useState(null);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [logs, setLogs] = useState([]);
+  const [message, setMessage] = useState("");
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const ctrl = new AbortController();
+    apiGet("/strava/status", token, ctrl.signal)
+      .then(setStatus)
+      .catch(() => {
+        if (!ctrl.signal.aborted) setStatus({ failed: true });
+      });
+    return () => ctrl.abort();
+  }, [token]);
+  useEffect(() => {
+    if (!status?.connected) return;
+    const ctrl = new AbortController();
+    apiGet("/strava/logs?limit=5", token, ctrl.signal)
+      .then(setLogs)
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [status, token]);
+  const recover = () =>
+    run(async () => {
+      setMessage("");
+      const result = await apiJson("POST", "/strava/recover", { year: Number(year) }, token);
+      setMessage(`${year} · ${result.created} ajout(s), ${result.updated} durée(s) complétée(s).` +
+        (result.uncertain ? ` ${result.uncertain} correspondance(s) à vérifier, laissée(s) de côté.` : ""));
+      setStatus({ connected: true });
+      refresh();
+    });
+  const sync = () =>
+    run(async () => {
+      setMessage("");
+      const result = await apiJson("POST", "/strava/sync", null, token);
+      setMessage(importReport(result));
+      setStatus({ connected: true });
+      refresh();
+    });
+  return (
+    <div className="form">
+      <button className="btn" onClick={profile}>
+        <UserRound size={17} />
+        Voir mon profil · {user.name}
+      </button>
+      <div className="inline csv-actions">
+        <button className="btn" onClick={openImport}>
+          <FileUp size={16} />
+          Importer
+        </button>
+        <button className="btn" onClick={() => run(exportAll)}>
+          <Download size={16} />
+          Tout exporter
+        </button>
+      </div>
+      {user.tracker_active && (
+        <label className="check">
+          <input type="checkbox" checked={!!user.publish_synced_stats}
+            onChange={(e) => {
+              const published = e.target.checked;
+              run(() => onVisibility(published));
+            }} />
+          <span>
+            <strong>Rendre publiques mes séances synchronisées</strong><br />
+            Même sans connexion, chacun verra mon prénom, la date, le sport, la distance et la durée
+            de mes séances passées et à venir, y compris celles marquées « Moi uniquement » sur Strava.
+            Les titres, horaires et tracés GPS restent privés.
+          </span>
+        </label>
+      )}
+      <details>
+        <summary>Partage de mes fichiers avec l’équipe</summary>
+        <p>Le partage par fichier est indépendant. Si tu désactives les résumés publics, les fichiers déjà partagés restent visibles par les membres connectés jusqu’à leur retrait.</p>
+        <button className="text-btn danger" onClick={() => {
+          if (window.confirm("Retirer de l’équipe tous les relevés partagés par fichier ?"))
+            run(async () => {
+              const result = await apiJson("DELETE", "/me/team-imports", null, token);
+              setWithdrawn(result.withdrawn);
+              refresh();
+            });
+        }}>Retirer mes partages de fichiers</button>
+        {withdrawn != null && <p role="status">{withdrawn ? "Partages retirés." : "Aucun fichier partagé."}</p>}
+      </details>
+      <div className="strava">
+        <h3>
+          <img src="/strava/strava-icon.svg" alt="" />
+          Strava {status?.connected && "· connecté"}
+        </h3>
+        <p>
+          NaTrack enregistre automatiquement tes séances et les mises à jour signalées par Strava.
+          Tu peux consulter ton historique même sans relancer la synchronisation.
+          Les séances « Entraînement » et « Musculation » sont classées en renforcement.
+        </p>
+        {!status ? (
+          <p>Vérification…</p>
+        ) : status.failed ? (
+          <p>Statut Strava indisponible.</p>
+        ) : status.connected ? (
+          <>
+            <button className="btn" onClick={sync}>
+              <RefreshCw size={16} />
+              Synchroniser les 30 derniers jours
+            </button>
+            <details className="recover-year">
+              <summary>Compléter une année depuis Strava</summary>
+              <p>Ajoute les séances manquantes et complète les durées inconnues. Tes saisies
+                et distances sont conservées. En cas de doublon possible, la séance est ignorée.</p>
+              <div className="inline">
+                <input type="number" aria-label="Année à compléter" step="1" min="1000"
+                  max={new Date().getFullYear()} value={year} onChange={(e) => setYear(e.target.value)} />
+                <button className="btn" onClick={recover}
+                  disabled={!/^[1-9]\d{3}$/.test(year) || Number(year) > new Date().getFullYear()}>
+                  Compléter l’année
+                </button>
+              </div>
+            </details>
+            {message && <p role="status">{message}</p>}
+            {!!logs.length && (
+              <details>
+                <summary>Derniers imports</summary>
+                {logs.map((s) => (
+                  <div className="preview" key={s.id}>
+                    {s.date} · {sports[s.type]?.label} ·{" "}
+                    {s.type !== "strength" && <>{distanceLabel(+s.distance)} · </>}
+                    {duration(s.duration_s)}
+                  </div>
+                ))}
+              </details>
+            )}
+            <button
+              className="text-btn danger"
+              onClick={() => {
+                if (window.confirm("Déconnecter Strava et arrêter les prochains imports ?"))
+                  run(async () => {
+                    await apiJson("POST", "/strava/disconnect", null, token);
+                    setStatus({ connected: false });
+                    setMessage("");
+                  });
+              }}
+            >
+              Déconnecter Strava
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="btn strava-btn"
+              onClick={() =>
+                run(async () => {
+                  const result = await apiGet("/strava/connect", token);
+                  window.location.assign(result.url);
+                })
+              }
+            >
+              Connecter Strava
+            </button>
+            <details>
+              <summary>La redirection a échoué ?</summary>
+              <input
+                aria-label="Adresse de retour de Strava"
+                type="url"
+                value={url}
+                placeholder="Colle l’adresse de retour ici"
+                onChange={(e) => setUrl(e.target.value)}
+              />
+              <button
+                className="btn"
+                disabled={!url}
+                onClick={() =>
+                  run(async () => {
+                    const params = new URL(url).searchParams;
+                    await apiJson(
+                      "POST",
+                      "/strava/exchange",
+                      { code: params.get("code"), state: params.get("state") },
+                      token
+                    );
+                    setStatus({ connected: true });
+                  })
+                }
+              >
+                Finaliser la connexion
+              </button>
+            </details>
+          </>
+        )}
+      </div>
+      <button className="text-btn" onClick={logout}>
+        <LogOut size={16} />
+        Se déconnecter
+      </button>
     </div>
   );
 }

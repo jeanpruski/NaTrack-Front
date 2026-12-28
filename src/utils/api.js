@@ -1,47 +1,32 @@
-export const API_BASE =
-  (typeof window !== "undefined" && window.__API_BASE__) ||
-  process.env.REACT_APP_API_BASE ||
-  "/api";
+export const API_BASE = window.__API_BASE__ || process.env.REACT_APP_API_BASE || "/api";
 
-async function parseJsonOrThrow(r) {
-  const ct = r.headers.get("content-type") || "";
-  if (!ct.includes("application/json")) {
-    const text = await r.text();
-    throw new Error(`Réponse non-JSON (status ${r.status}) — extrait: ${text.slice(0, 120)}...`);
-  }
-  return r.json();
-}
-
-export async function apiGet(path, editToken) {
-  const headers = {};
-  if (editToken) headers["Authorization"] = `Bearer ${editToken}`;
-  const r = await fetch(`${API_BASE}${path}`, { credentials: "same-origin", headers });
-  if (!r.ok) {
-    const msg = await r.text().catch(() => r.statusText);
-    throw new Error(`HTTP ${r.status} — ${msg?.slice?.(0, 120) || r.statusText}`);
-  }
-  return parseJsonOrThrow(r);
-}
-
-export async function apiJson(method, path, body, editToken) {
-  const headers = { "Content-Type": "application/json" };
-  if (editToken) headers["Authorization"] = `Bearer ${editToken}`;
-  const r = await fetch(`${API_BASE}${path}`, {
+export async function apiJson(method, path, body, token, signal) {
+  const headers = { Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers["Content-Type"] = "application/json";
+  const response = await fetch(API_BASE + path, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
     credentials: "same-origin",
+    signal,
   });
-  if (method === "DELETE") {
-    if (!r.ok) {
-      const msg = await r.text().catch(() => r.statusText);
-      throw new Error(`HTTP ${r.status} — ${msg?.slice?.(0, 120) || r.statusText}`);
-    }
-    return true;
+  if (!response.ok) {
+    const errors = {
+      400: "Vérifie les données saisies.",
+      401: "Reconnecte-toi pour continuer.",
+      403: "Action réservée au propriétaire de cette séance.",
+      404: "Séance introuvable.",
+      409: "Vérifie la connexion de ton compte Strava.",
+      429: "Limite Strava atteinte. Réessaie plus tard.",
+    };
+    throw new Error(errors[response.status] || "Le serveur ne répond pas. Réessaie dans un instant.");
   }
-  if (!r.ok) {
-    const msg = await r.text().catch(() => r.statusText);
-    throw new Error(`HTTP ${r.status} — ${msg?.slice?.(0, 120) || r.statusText}`);
+  if (response.status === 204) return null;
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("L’API NaTrack est indisponible.");
   }
-  return parseJsonOrThrow(r);
+  return response.json();
 }
+
+export const apiGet = (path, token, signal) => apiJson("GET", path, null, token, signal);

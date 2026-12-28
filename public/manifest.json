@@ -1,6 +1,6 @@
 {
   "short_name": "NaTrack",
-  "name": "Track smarter. Train harder.",
+  "name": "NaTrack · Course, marche, natation et renforcement",
   "icons": [
     {
       "src": "apple-touch-icon-v2.png",
@@ -20,6 +20,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
+  "theme_color": "#073c36",
   "background_color": "#ffffff"
 }

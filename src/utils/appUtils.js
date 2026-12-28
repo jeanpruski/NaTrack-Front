@@ -1,85 +1,216 @@
 import dayjs from "dayjs";
+import "dayjs/locale/fr";
 import { capFirst } from "./strings";
 
-export const normType = (t) => {
-  const raw = String(t || "").trim().toLowerCase();
-  if (["run", "running", "course", "footing", "jogging"].includes(raw)) return "run";
-  if (["swim", "swimming", "natation", "nage"].includes(raw)) return "swim";
-  return "swim";
-};
-export const pluralize = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+dayjs.locale("fr");
 
-export const formatDistance = (meters, nf) => {
-  if (meters >= 1000) {
-    const km = Math.round(meters / 100) / 10;
-    return `${nf.format(km)} km`;
+export const sports = {
+  run: { label: "Course", color: "#11b981" },
+  walk: { label: "Marche", color: "#a7d832" },
+  swim: { label: "Natation", color: "#38baf1" },
+  strength: { label: "Renforcement", color: "#a68af6" },
+};
+export const types = Object.keys(sports);
+export const landTypes = ["run", "walk"];
+export const filterModes = ["land", "all", ...types];
+export const matchesSport = (type, mode) =>
+  mode === "land" ? landTypes.includes(type) : mode === "all" ? types.includes(type) : type === mode;
+
+// Pour le propriétaire, remplacer le résumé public ou partagé par le détail de la même séance.
+export function personalFeed(shared, personal, viewerId) {
+  const byId = new Map(shared.map((row) => [row.id, row]));
+  for (const row of personal) {
+    if (row.user_id === String(viewerId) && row.strava_activity_id) byId.set(row.id, row);
   }
-  return `${nf.format(Math.round(meters))} m`;
+  return [...byId.values()].sort(byRecent);
+}
+export const distanceTypes = types.filter((type) => type !== "strength");
+
+export function normType(value) {
+  const name = String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-_\s'’]+/g, "");
+  if (
+    [
+      "run",
+      "running",
+      "course",
+      "courseapied",
+      "footing",
+      "jogging",
+      "trail",
+      "trailrun",
+      "virtualrun",
+      "coursevirtuelle",
+    ].includes(name)
+  )
+    return "run";
+  if (["walk", "walking", "marche", "randonnee", "randonneepedestre", "hike", "hiking"].includes(name))
+    return "walk";
+  if (["swim", "swimming", "natation", "nage"].includes(name)) return "swim";
+  if (
+    [
+      "strength",
+      "strengthtraining",
+      "weighttraining",
+      "workout",
+      "entrainement",
+      "weightlifting",
+      "musculation",
+      "renfo",
+      "renforcement",
+      "renforcementmusculaire",
+      "entrainementdemusculation",
+      "entrainementmusculaire",
+      "entrainementdeforce",
+    ].includes(name)
+  )
+    return "strength";
+  return null;
+}
+
+export function secondsFromSpeed(meters, kmh) {
+  if (!(meters > 0 && kmh > 0)) return null;
+  const seconds = Math.round((meters * 3.6) / kmh);
+  return seconds > 0 && seconds <= 4294967295 ? seconds : null;
+}
+
+export const normalizeSession = (s) => {
+  const type = normType(s.type);
+  return {
+    ...s,
+    type,
+    date: String(s.date).slice(0, 10),
+    distance: type === "strength" ? 0 : Number(s.distance),
+    duration_s:
+      Number(s.duration_s) || (type !== "strength" && secondsFromSpeed(s.distance, s.speed_kmh)) || null,
+    user_id: String(s.user_id),
+    synced: !!Number(s.synced) || !!s.strava_activity_id,
+    likes_count: Number(s.likes_count) || 0,
+  };
 };
 
-export const formatKmDecimal = (meters, nfDecimal) => `${nfDecimal.format(meters / 1000)} km`;
+export const number = (value, digits = 2) => value.toLocaleString("fr-FR", { maximumFractionDigits: digits });
+export const km = (distance) => number(distance / 1000, 3);
+export const distanceLabel = (distance) => (distance < 1000 ? `${number(distance)} m` : `${km(distance)} km`);
+export const plural = (value, label) => `${number(value)} ${label}${value > 1 ? "s" : ""}`;
+export const speed = (meters, seconds) =>
+  meters && seconds ? `${number((meters * 3.6) / seconds, 1)} km/h` : "—";
 
-export const formatKmFixed = (km, digits = 3) => {
-  if (!Number.isFinite(km)) return "";
-  const formatter = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-  return formatter.format(km);
-};
+export function duration(seconds, compact = false) {
+  if (!seconds) return "—";
+  const hours = Math.floor(seconds / 3600);
+  const mins = Math.floor(seconds / 60) % 60;
+  const secs = seconds % 60;
+  if (compact && hours) return `${hours} h ${String(mins).padStart(2, "0")}`;
+  if (compact && mins) return `${mins} min`;
+  return [hours && `${hours} h`, mins && `${mins} min`, secs && `${secs} s`].filter(Boolean).join(" ");
+}
 
-export const weekOfMonthLabel = (date) => {
-  const d = dayjs(date);
-  const weekNum = Math.ceil(d.date() / 7);
-  const ordinal = weekNum === 1 ? "1ere" : `${weekNum}eme`;
-  const monthName = capFirst(d.format("MMMM"));
-  const year = d.format("YYYY");
-  const useApostrophe = /^[aeiouyàâäéèêëîïôöùûüœh]/i.test(monthName);
-  const preposition = useApostrophe ? "d'" : "de ";
-  return `${ordinal} semaine ${preposition}${monthName} ${year}`;
-};
+export function statsFor(rows) {
+  const result = {
+    total: 0,
+    seconds: 0,
+    timedMeters: 0,
+    distanceSeconds: 0,
+    distanceCount: 0,
+    strength: 0,
+    longestStrength: 0,
+    secondsByType: Object.fromEntries(types.map((type) => [type, 0])),
+    timedCount: 0,
+    longest: 0,
+    days: new Set(),
+    athletes: new Set(),
+    run: 0,
+    walk: 0,
+    swim: 0,
+  };
+  for (const s of rows) {
+    result.days.add(s.date);
+    result.athletes.add(s.user_id);
+    const seconds = s.duration_s || 0;
+    if (seconds > 0) {
+      result.seconds += seconds;
+      result.secondsByType[s.type] += seconds;
+      result.timedCount++;
+    }
+    if (s.type === "strength") {
+      result.strength += seconds;
+      result.longestStrength = Math.max(result.longestStrength, seconds);
+      continue;
+    }
+    result.distanceCount++;
+    result.total += s.distance;
+    result[s.type] += s.distance;
+    result.longest = Math.max(result.longest, s.distance);
+    if (seconds > 0) {
+      result.timedMeters += s.distance;
+      result.distanceSeconds += seconds;
+    }
+  }
+  return result;
+}
 
-export const parseDateValue = (value) => {
-  if (value instanceof Date) return dayjs(value);
-  if (typeof value === "number") return dayjs(value);
-  const raw = String(value ?? "").trim();
-  const formats = [
-    "YYYY-MM-DD",
-    "YYYY/MM/DD",
-    "DD/MM/YYYY",
-    "DD-MM-YYYY",
-    "YYYY-MM-DDTHH:mm:ss.SSSZ",
-    "YYYY-MM-DDTHH:mm:ssZ",
-    "YYYY-MM-DD HH:mm:ss",
-    "DD/MM/YYYY HH:mm",
-    "DD/MM/YYYY HH:mm:ss",
-    "DD-MM-YYYY HH:mm",
-    "DD-MM-YYYY HH:mm:ss",
-  ];
-  const strictParsed = dayjs(raw, formats, true);
-  if (strictParsed.isValid()) return strictParsed;
-  const looseParsed = dayjs(raw, formats, false);
-  return looseParsed.isValid() ? looseParsed : dayjs(raw);
-};
+export const dateKey = (date) => dayjs(date).format("YYYY-MM-DD");
+export function activityYears(rows) {
+  const years = rows.map((row) => row.date.slice(0, 4)).filter((year) => /^[1-9]\d{3}$/.test(year));
+  return [...new Set(years)].sort().reverse();
+}
 
-export const normalizeSessionDate = (value) => {
-  const parsed = parseDateValue(value);
-  return parsed.isValid() ? parsed.format("YYYY-MM-DD") : value;
-};
+export function getPeriod(range, now = dayjs()) {
+  let start = now.startOf("month");
+  let end = now.endOf("month");
+  let label = capFirst(now.format("MMMM YYYY"));
+  if (range === "all") return { label: "Tout l’historique", from: "", to: "" };
+  if (["3m", "6m"].includes(range)) {
+    start = now.subtract(+range[0], "month");
+    end = now;
+    label = `${range[0]} derniers mois`;
+  } else if (/^\d{4}$/.test(range)) {
+    start = dayjs(range + "-01-01");
+    end = start.endOf("year");
+    label = range;
+  }
+  return { label, from: dateKey(start), to: dateKey(end) };
+}
 
-export const normalizeSessionDistance = (value) => {
-  if (typeof value === "number") return value;
-  const cleaned = String(value ?? "").trim().replace(",", ".");
-  const parsed = Number(cleaned);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
+export function byRecent(a, b) {
+  return (
+    b.date.localeCompare(a.date) ||
+    String(b.start_datetime || b.created_at || "").localeCompare(
+      String(a.start_datetime || a.created_at || "")
+    ) ||
+    String(b.id).localeCompare(String(a.id))
+  );
+}
 
-export const normalizeSession = (s) => ({
-  ...s,
-  date: normalizeSessionDate(s.date),
-  distance: normalizeSessionDistance(s.distance),
-});
-
-export const getInitialRange = () => {
-  return "month";
-};
+export function recordsFor(rows, byTime = rows.length > 0 && rows.every((r) => r.type === "strength")) {
+  const best = {};
+  const weeks = new Map();
+  const days = new Set();
+  for (const row of rows) {
+    const metric = row.type === "strength" ? "duration_s" : "distance";
+    if (!best[row.type] || row[metric] > best[row.type][metric]) best[row.type] = row;
+    days.add(row.date);
+    if (!byTime && row.type === "strength") continue;
+    const week = dateKey(dayjs(row.date).startOf("week"));
+    weeks.set(week, (weeks.get(week) || 0) + (byTime ? row.duration_s : row.distance));
+  }
+  let bestWeek = null;
+  const measure = byTime ? "duration_s" : "distance";
+  for (const [date, value] of weeks) {
+    if (!bestWeek || value > bestWeek[measure]) bestWeek = { date, [measure]: value };
+  }
+  let streak = 0,
+    longestStreak = 0,
+    previous;
+  for (const date of [...days].sort()) {
+    streak = previous && dayjs(date).diff(previous, "day") === 1 ? streak + 1 : 1;
+    longestStreak = Math.max(longestStreak, streak);
+    previous = date;
+  }
+  return { best, bestWeek, longestStreak };
+}

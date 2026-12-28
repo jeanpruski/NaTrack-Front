@@ -1,112 +1,68 @@
-# NaTrack — Suivi Natation & Running
-**Version : Alpha 0.0.24**
+# NaTrack
 
-NaTrack est une application web pour suivre ses séances de **natation** et de **running**, comparer les performances d’une équipe, et débloquer des cartes en relevant des défis.
+Suivi de la course, de la marche, de la natation et du renforcement musculaire. L’accueil présente les huit dernières séances visibles et le classement des séances partagées. Par défaut, **Terrestre** regroupe la course et la marche sur tout l’historique. **Tous** inclut aussi la natation et le renforcement. Choisir un prénom pour ouvrir son tableau de bord ou **Mon bilan** pour retrouver son propre historique avec Strava. Les profils donnent accès au calendrier, à l’historique, aux repères de distance et à l’usure des chaussures de course.
 
----
+Aperçus avec données fictives · [Ordinateur](docs/preview/ordinateur.png) · [Mobile](docs/preview/mobile.png) · [Tracé GPS](docs/preview/trace.png) · [Tracé sur mobile](docs/preview/trace-mobile.png) · [Renforcement](docs/preview/renforcement.png) · [Renforcement sur mobile](docs/preview/renforcement-mobile.png)
 
-## Ce que permet l’app (pour tous)
+## Déploiement sur la base existante
 
-- Suivre ses distances et ses séances
-- Comparer les performances entre membres
-- Voir un classement global
-- Débloquer des cartes (défi / rare / événement)
-- Recevoir des notifications et des victoires
-- Importer automatiquement le dernier run Strava
+L’API est dans le dépôt voisin `natrack-back`. Les deux dépôts se déploient séparément. Ne pas publier le nouveau front avant la migration et l’API.
 
----
+1. Désactiver les tâches cron `bot-daily.js` et `bot-challenges-daily.js`. Dans `natrack-back` sur l’hébergement, lancer `npm run backup` avant toute migration. Vérifier et mettre en lieu sûr l’archive SQL sans bots selon les instructions du `README.md` de l’API.
+2. Lancer `npm run purge-bots` pour simuler la suppression. Si des tables MyISAM sont signalées, suspendre les écritures et les convertir avec `npm run purge-bots -- --prepare`. Vérifier à nouveau la simulation avant `npm run purge-bots -- --apply`. Les bots et leurs séances sont supprimés définitivement. La sauvegarde conserve les douze personnes, dont les quatre profils hors classement.
+3. Exécuter `migrate-walk.sql` sur la base actuelle. Le script ajoute `walk` à l’ENUM éventuel et `duration_s` nullable, sans supprimer les anciennes tables ou sessions.
+4. Exécuter ensuite `migrate-strava.sql` sur la même base pour les titres et les notifications en attente, puis `migrate-strength.sql` pour le type `strength`. Exécuter `migrate-team.sql`, `migrate-team-route.sql`, `migrate-team-csv.sql` puis `migrate-sync-visibility.sql` pour les préférences et les partages de l’équipe.
+5. Lancer `npm run team` dans le dossier de l’API. Au premier passage, vérifier les huit membres, les quatre profils hors classement et les 127 courses d’Antoinette à reclasser. Puis lancer `npm run team -- --apply`. La commande refait une sauvegarde avant de modifier la base. Les sept nages d’Antoinette et de Camille restent en natation.
+6. Déployer l’API avec `sessions.js`, `strava-activities.js` et les deux scripts de tâches planifiées désactivés.
+7. Vérifier `/api/health` puis déployer le front. Le workflow de la branche `master` publie le build React.
+8. Vérifier la connexion d’un compte, la saisie manuelle et un import sur le profil du propriétaire. La [fiche Strava](docs/strava/DEVELOPER_PROGRAM_SUBMISSION.md) décrit les flux.
 
-## Comment utiliser l’app (non‑tech)
+## Utilisation
 
-### 1) Explorer le dashboard global
-La page d’accueil affiche :
-- un **classement (Podium)**
-- des **stats globales**
-- les **événements à venir**
+Les séances manuelles des huit membres de l’équipe sont publiques. Les autres comptes conservent leur historique privé. Le formulaire propose par défaut la marche à Antoinette et la course à Camille. Une fois connecté, utiliser le bouton **Ajouter** pour saisir une séance, ou l’avatar puis **Voir mon profil** pour consulter et modifier son historique. Les administrateurs peuvent également gérer les séances manuelles d’un autre sportif sur son profil.
 
-Quand la période sélectionnée est la **saison en cours** (`range=season:<active>`), le dashboard affiche aussi le bloc **Radar Communauté**.
+Dans **Mon compte**, connecter Strava pour les nouvelles séances ou lancer une récupération des 30 derniers jours, limitée aux 200 dernières activités. Les randonnées sont comptées comme marches. Le réglage **Mon compte → Rendre publiques mes séances synchronisées** s’applique à tout l’historique lié et aux nouvelles séances, y compris « Moi uniquement ». Il est désactivé par défaut pour les nouveaux comptes. Les six membres déjà liés ont donné leur accord selon l’administrateur. Une fois le partage activé, même sans connexion, le fil, les profils et le classement utilisent le prénom, le jour, le sport, la distance et la durée. Le titre, les horaires, l’identifiant externe et le tracé restent réservés au propriétaire. Décocher la case retire les résumés publics au prochain chargement, sans effacer les séances.
 
-### 2) Ouvrir un profil
-- Clique sur une personne pour voir son **dashboard individuel**
-- Tu y retrouves : stats, graphes, historique, cartes débloquées
+Les [conditions de l’API Strava](https://www.strava.com/legal/api_policy) limitent la diffusion des données issues de l’API à l’athlète concerné. Le stockage dans MySQL et l’accord des membres ne constituent pas une dérogation de Strava.
 
-### 3) Gérer ses séances
-- Ajouter, modifier, supprimer une séance
-- Importer ou exporter un CSV
-- Filtrer par type : running ou natation
+Dans **Ajouter → Renforcement** (« Renfo » sur mobile), saisir la date et la durée totale, repos compris. Le filtre **Renforcement** affiche les durées, le nombre de séances et le classement par temps cumulé. En vue **Tous**, le bouton **Durée** du graphique permet de comparer les quatre sports. Le renforcement contribue au temps total et aux jours actifs. Les moyennes de distance et de vitesse, les kilomètres et le suivi des chaussures conservent leurs sports respectifs.
 
-### 4) Comprendre les cartes
-- **Défi** : objectif à réaliser sur une durée limitée
-- **Rare** : même principe, plus rare
-- **Événement** : objectif sur un jour précis
+Strava synchronise les séances de musculation (`WeightTraining`) et les entraînements (`Workout`) en renforcement. La durée écoulée est prioritaire pour ce sport, avec le temps de déplacement en repli. Dans l’historique, **Détails → Actualiser la séance** permet de reprendre les valeurs de Strava.
 
-Quand l’objectif est atteint :
-- une **carte victoire** est créée
-- une **popup** s’affiche une seule fois
+Ouvrir une séance dans le fil, l’historique ou le calendrier. Quand plusieurs séances se trouvent le même jour, choisir celle à afficher. Depuis **Mon bilan**, ouvrir la séance pour afficher le parcours d’une sortie liée à Strava. La connexion Strava doit être active. Les coordonnées sont chargées à la demande, sans enregistrement dans la base. Le fond OpenStreetMap est facultatif. Son activation communique la zone affichée au service de cartographie. Les activités sans GPS gardent leurs statistiques.
 
----
+Pour une saisie NaTrack, **Ajouter un parcours GPX** permet de prévisualiser le trajet avant de confirmer son partage avec les membres actifs connectés. Seules les coordonnées sont conservées. Pour le retirer, modifier la séance et cocher **Retirer le tracé à l’enregistrement**. Un administrateur peut gérer les séances NaTrack de l’équipe. Chaque membre peut modifier les siennes.
 
-## Pages principales (raccourcis)
+Le webhook existant `/api/strava/webhook` reçoit aussi les modifications et suppressions. Une suppression confirmée ou un passage à un sport non suivi retire la séance liée. Les saisies manuelles indépendantes restent intactes. Au retour sur l’onglet, le profil personnel recharge les données NaTrack.
 
-- `/` : dashboard global
-- `/user/:slug` : dashboard individuel
-- `/cards` : galerie de cartes
-- `/events` : événements spéciaux
+[Strava signale les changements de titre, de sport et de confidentialité](https://developers.strava.com/docs/webhooks/). Pour une correction de distance ou de durée, utiliser **Détails de la séance → Actualiser la séance**, quelle que soit sa date. La synchronisation reprend les valeurs de Strava, même si la séance a été modifiée dans NaTrack.
 
----
+Pour la course, la marche et la natation, la date et la distance suffisent une fois le sport choisi. On peut ajouter une durée pour obtenir la vitesse ou choisir **Saisir une vitesse** en km/h pour calculer la durée. Par exemple, 5 km à 10 km/h donnent 30 min. Avec Strava, NaTrack utilise d’abord le temps de déplacement, puis le temps écoulé, puis la vitesse moyenne avec la distance. La vitesse moyenne est égale à 3,6 fois le total des mètres chronométrés divisé par les secondes correspondantes. Une durée inconnue est affichée par un tiret.
 
-## Infos techniques (résumé)
+## Reprendre l’historique
 
-### Connexion
-- Le site est public en lecture
-- Pour modifier ses séances, il faut se connecter
-- Les admins peuvent modifier les données de tous les utilisateurs
+Une notification Strava fournit l’identifiant de la sortie. L’API NaTrack récupère les valeurs et les enregistre dans MySQL. Le fil, le classement, le calendrier et les graphiques chargent ensuite les séances depuis NaTrack. La consultation du tracé d’une séance Strava demande la géométrie à Strava.
 
-### Paramètres d’URL (optionnel)
-- `mode=all|run|swim`
-- `range=all|month|3m|6m|2026|2025|season:X`
-- `card=open`
+Pour retrouver des durées ou des sorties manquantes, choisir **Mon compte → Strava → Compléter une année depuis Strava**. Cette action ponctuelle complète uniquement les durées manquantes des séances liées de même date et sport. Elle ajoute les séances absentes, conserve les distances existantes et écarte les cas où une autre saisie pourrait faire doublon. Aucune séance n’est supprimée. La synchronisation des 30 derniers jours et l’actualisation d’une activité restent disponibles pour reprendre les corrections de Strava.
 
-Exemples :
-```
-/user/jean?mode=swim&range=3m
-/user/jean?mode=all&range=season:2
-/user/jean?card=open
-```
+Dans **Mon compte → Importer**, choisir le fichier `activities.csv` extrait de l’archive Strava. Vérifier l’aperçu en particulier pour les distances. NaTrack reconnaît les en-têtes français et anglais. Si « Distance » apparaît deux fois, la seconde valeur est en mètres. Une colonne « Distance » unique dans l’archive Strava est interprétée en kilomètres par défaut. Le sélecteur d’unité permet de corriger cette valeur avant l’import. Les autres sports et les lignes invalides sont comptés séparément des séances retenues.
 
-### Règles de durée des défis (actuelles)
-- Un défi/rare lancé un jour J est valable **jusqu’à J + 2 jours inclus**.
-- Exemple : départ mercredi 11 → valable mercredi 11, jeudi 12, vendredi 13 (fin vendredi 13 inclus).
+- Pendant un import CSV, un identifiant Strava connu complète la durée si elle manque. Les autres données déjà saisies sont conservées.
+- En cas de correspondance avec une séance manuelle de même date, même sport et même distance en mètres (ou même durée pour le renforcement), l’import Strava ignore la ligne par défaut. L’option **Associer** permet de rapprocher une correspondance unique et d’appliquer le réglage de visibilité des séances synchronisées.
+- Pour le renforcement, les colonnes `Date,Type,Durée (s)` suffisent. La durée doit être positive. L’export laisse la distance et la vitesse vides.
+- Pour les sports à distance, le CSV NaTrack accepte aussi l’ancien format `Date,Métrage (m),Type`. Une durée en secondes ou au format `HH:MM:SS` et une vitesse en km/h sont facultatives. En l’absence de durée, une vitesse renseignée permet de la calculer. Une ancienne ligne sans sport est traitée comme de la natation.
+- L’import fonctionne par lots de 200 lignes. Après une interruption, relancer le même fichier pour traiter la suite. **Tout exporter** télécharge l’historique personnel. **Exporter** sur un profil suit les filtres de période et de sport.
 
-### Radar Communauté (saison en cours uniquement)
+## Développement
 
-Le radar suit le **mode actif** (`run`, `swim`, `all`) et affiche (dans cet ordre) :
-1. **Meilleures séances récentes**
-2. **Montée en charge**
-3. **Mauvais élèves**
-4. **Retours après pause** (si détectés)
+`npm ci` puis `npm start`. Pour tester avec l’API locale, régler `REACT_APP_API_BASE=http://localhost:3001/api` dans `.env.development.local` et autoriser l’origine du front dans `CORS_ORIGIN`. Vérifier cette variable avant les écritures, car le proxy par défaut cible le site hébergé.
 
-Règles principales :
-- **Meilleures séances récentes** : records de distance détectés sur les **7 derniers jours** (dans la période affichée).
-- **Montée en charge** : volume des **7 jours glissants** supérieur à la fenêtre précédente de 7 jours.
-- **Mauvais élèves** : pas d’activité depuis **au moins 1 mois** (ou jamais pratiqué le sport concerné).
+`CI=true npm test -- --watchAll=false --runInBand` exécute les tests. `npm run build` crée la version optimisée.
 
-Comportement d’affichage :
-- Le nom du **user connecté** est souligné dans les listes du radar.
-- Le radar n’est visible que sur la **saison en cours**. Sinon, le Podium prend toute la largeur.
+Les routes sont `/`, `/activites`, `/classement`, `/user/:slug` et l’archive `/events`. Les liens acceptent `mode=land|all|run|walk|swim|strength` et `range=month|3m|6m|all|AAAA`. Le filtre propose les années avec au moins une séance visible pour le profil ou l’équipe et le sport sélectionnés, de la plus récente à la plus ancienne. Si l’année choisie ne contient plus de séance, la vue passe à tout l’historique.
 
----
+### Partager un fichier avec l’équipe
 
-## Événements spéciaux
+Chaque membre connecté retrouve ses séances Strava dans son fil chronologique et dans **Mon bilan**. Le cadenas signale une séance dont le résumé est privé. Le résumé public actualisé est prioritaire sur un fichier partagé pour éviter un double comptage. Si le propriétaire a partagé un relevé de fichier pour la même séance, son fil affiche une seule ligne et ouvre son détail privé. Lorsque les résumés publics sont désactivés, les membres actifs peuvent importer leur fichier original `activities.csv` et cocher le partage. Le fil, le classement et les profils de l’équipe connectée utilisent alors la date, le sport, la distance et la durée fournis dans le fichier, sans titre, heure précise, identifiant externe ni tracé. Ces valeurs sont indépendantes des mises à jour automatiques. Une suppression de la séance retire aussi le relevé. Un nouvel import avec partage remplace les valeurs des lignes correspondantes. Le partage n’est pas proposé sur un réexport NaTrack.
 
-La page `/events` affiche toutes les news :
-- Futurs / Passés
-- Tri du plus proche au plus lointain
-
----
-
-## Intégration Strava (résumé)
-
-- Import auto du **dernier run**
-- Déduplication via `strava_activity_id`
-- En mode dev Strava, le nombre d’athlètes peut être limité
+Pour retirer tous ses relevés, ouvrir **Mon compte → Partage de mes fichiers avec l’équipe → Retirer mes partages de fichiers**. Les séances personnelles sont conservées. Le serveur requiert la migration `migrate-team-csv.sql`.

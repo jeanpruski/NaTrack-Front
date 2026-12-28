@@ -1,0 +1,69 @@
+import React from "react";
+import { Dumbbell, Footprints, LayoutGrid } from "lucide-react";
+import { filterModes, sports, types } from "../utils/appUtils";
+
+export function SportIcon({ type, size = 20 }) {
+  if (type === "strength") return <Dumbbell size={size} aria-hidden />;
+  if (type === "land") return <Footprints size={size} aria-hidden />;
+  if (type === "all") return <LayoutGrid size={size} aria-hidden />;
+  return (
+    <svg
+      aria-hidden
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {type === "run" && (
+        <>
+          <circle cx="16" cy="4" r="1.7" fill="currentColor" stroke="none" />
+          <path d="M5 10 8 7l5 1-3.5 6 5 2-1.5 5M13 8l2.5 4H20M8.5 16l-2 3H2" />
+        </>
+      )}
+      {type === "walk" && (
+        <>
+          <circle cx="13.8" cy="3.7" r="1.75" fill="currentColor" stroke="none" />
+          <path d="m6 13 1-4 5-2-2 7 4 3 1 4M12 7l3 4 3.5 1M9.5 15 8 19l-2 2" />
+        </>
+      )}
+      {type === "swim" && (
+        <>
+          <circle cx="17.5" cy="9.4" r="1.8" fill="currentColor" stroke="none" />
+          <path d="m3 14 8-5-3-3 5-2m-2 5 4 4M2 16q2.5-2 5 0t5 0 5 0 5 0M2 20q2.5-2 5 0t5 0 5 0 5 0" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function SportSwitch({ mode, onChange, all = true }) {
+  const label = (id) => id === "land" ? "Terrestre" : sports[id]?.label || "Tous";
+  return (
+    <div className="sports" role="group" aria-label="Sport">
+      {(all ? filterModes : types).map((id) => (
+        <button
+          type="button"
+          key={id}
+          aria-label={label(id)}
+          title={id === "land" ? "Course et marche" : id === "strength" ? "Renforcement musculaire" : undefined}
+          aria-pressed={mode === id}
+          onClick={() => onChange(id)}
+        >
+          <SportIcon type={id} size={18} />
+          {id === "strength" ? (
+            <>
+              <span className="sport-full">Renforcement</span>
+              <span className="sport-short">Renfo</span>
+            </>
+          ) : (
+            label(id)
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
