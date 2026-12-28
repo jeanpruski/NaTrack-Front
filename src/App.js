@@ -323,7 +323,6 @@ export default function App() {
               </>
             )}
             {path === "/classement" && <Ranking {...rankingProps} />}
-            {(profile || path === "/activites") && <History key={urlFor(route)} {...historyProps} />}
             {profile && (
               <ProfileStats
                 byTime={byTime}
@@ -335,6 +334,7 @@ export default function App() {
                 revision={revision}
               />
             )}
+            {(profile || path === "/activites") && <History key={urlFor(route)} {...historyProps} />}
             {profile && rows.length > stats.timedCount && (
               <small className="coverage">
                 {stats.timedCount
