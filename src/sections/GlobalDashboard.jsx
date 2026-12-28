@@ -88,10 +88,7 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
               )}
             </span>
             <span className="member">
-              <strong>
-                {member.name}
-                {user && member.id === String(user.id) && <span className="self-label">Toi</span>}
-              </strong>
+              <strong>{member.name}</strong>
               <small>{plural(member.count, "séance")}</small>
             </span>
             {!onMore && !byTime && (mode === "all" || mode === "land") && (

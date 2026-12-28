@@ -118,7 +118,6 @@ function HistoryList({
                         <button className="name" disabled={!member} onClick={() => onProfile(member)}>
                           {member?.name || s.user_name}
                         </button>
-                        {mine && <span className="self-label">Toi</span>}
                         {privateSession && (
                           <span className="private-mark" title="Détails Strava privés">
                             <LockKeyhole size={13} aria-label="Séance privée" />

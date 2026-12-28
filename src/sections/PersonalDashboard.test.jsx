@@ -21,6 +21,8 @@ test("les lignes du membre connecté sont distinguées par identifiant, même en
   expect(container.querySelector(".log-row[data-self]")).toHaveTextContent("Course");
   expect(container.querySelectorAll(".rank[data-self]")).toHaveLength(1);
   expect(container.querySelector(".rank[data-self]")).toHaveTextContent("5 km");
+  expect(container.querySelector(".log-row[data-self] .feed-member")).toHaveTextContent(/^Alex$/);
+  expect(container.querySelector(".rank[data-self] .member strong")).toHaveTextContent(/^Alex$/);
   rerender(<>
     <History {...props} user={null} />
     <Ranking {...props} user={null} />
