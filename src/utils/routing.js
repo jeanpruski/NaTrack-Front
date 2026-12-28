@@ -8,7 +8,13 @@ export const slug = (user) =>
     .replace(/^-+|-+$/g, "")
     .toLowerCase() || String(user.id);
 export const profilePath = (user) => `/user/${encodeURIComponent(slug(user))}`;
-export const parseModeParam = (value) => (filterModes.includes(value) ? value : "all");
+export const parseModeParam = (value) => (filterModes.includes(value) ? value : null);
+
+// Sans filtre dans le lien, la sélection suit le compte, même après une connexion ou une déconnexion.
+export function routeForUser(route, user) {
+  return { ...route, mode: route.mode ?? parseModeParam(user?.preferred_sport) ?? "all" };
+}
+
 export const parseRangeParam = (value) =>
   /^(?:all|month|3m|6m|[1-9]\d{3})$/.test(value) ? value : currentYear();
 
@@ -31,7 +37,7 @@ export function readRoute() {
 
 export function urlFor({ path, mode, range, view }) {
   const params = new URLSearchParams();
-  if (mode !== "all") params.set("mode", mode);
+  if (mode != null) params.set("mode", mode);
   if (range !== currentYear()) params.set("range", range);
   if (path.startsWith("/user/") && view) params.set("vue", view);
   const search = params.toString();

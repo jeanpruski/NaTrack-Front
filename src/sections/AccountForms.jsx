@@ -156,8 +156,8 @@ export function ProfileForm(props) {
         </label>
       </div>
       <p>
-        Le nom apparaît dans les activités et le classement. Le sport est présélectionné quand tu ajoutes une
-        séance sans filtre sportif.
+        Ton sport par défaut est sélectionné sur toutes les pages quand tu es connecté. Tu peux changer
+        le filtre à tout moment sans modifier ton profil.
       </p>
       <div className="settings-save">
         {notice}

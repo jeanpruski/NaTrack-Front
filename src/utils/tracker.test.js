@@ -13,7 +13,7 @@ import {
 } from "./appUtils";
 import { readActivities, readDate, secondsOf } from "./parseCSV";
 import { toCSV } from "./downloadCSV";
-import { parseModeParam, readRoute, urlFor } from "./routing";
+import { parseModeParam, readRoute, routeForUser, urlFor } from "./routing";
 import { rankingFor } from "../sections/GlobalDashboard";
 import { chartData } from "../sections/Overview";
 
@@ -245,7 +245,7 @@ test("l’année par défaut change en janvier, même avant la première séance
     jest.setSystemTime(new Date(2027, 0, 1));
     for (const path of ["/", "/activites", "/classement", "/user/marie"]) {
       window.history.replaceState({}, "", path);
-      expect(readRoute()).toEqual({ path, mode: "all", range: "2027" });
+      expect(routeForUser(readRoute())).toEqual({ path, mode: "all", range: "2027" });
       expect(urlFor(readRoute())).toBe(path);
     }
     expect(filterYears([], [])).toEqual(["2027"]);
@@ -259,9 +259,38 @@ test("l’année par défaut change en janvier, même avant la première séance
   }
 });
 
+test("chaque page sans filtre suit le sport du compte connecté et garde son URL neutre", () => {
+  for (const href of ["/", "/activites", "/classement", "/user/marie", "/user/marie?vue=calendrier", "/user/marie?vue=carte"]) {
+    window.history.replaceState({}, "", href);
+    const selection = readRoute();
+    for (const sport of ["run", "walk", "swim", "strength"]) {
+      expect(routeForUser(selection, { preferred_sport: sport }).mode).toBe(sport);
+    }
+    expect(routeForUser(selection, null).mode).toBe("all");
+    expect(routeForUser(selection, { preferred_sport: "unknown" }).mode).toBe("all");
+    expect(urlFor(selection)).toBe(href);
+  }
+});
+
+test("lien partagé, filtre Tout explicite et navigation priment sur la préférence", () => {
+  const user = { preferred_sport: "walk" };
+  for (const mode of ["all", "land", "run", "swim", "strength"]) {
+    window.history.replaceState({}, "", "/?mode=" + mode + "&range=month");
+    const selection = readRoute();
+    expect(routeForUser(selection, user).mode).toBe(mode);
+    const url = urlFor({ ...selection, path: "/classement" });
+    expect(url).toBe("/classement?mode=" + mode + "&range=month");
+    window.history.replaceState({}, "", url);
+    expect(routeForUser(readRoute(), user).mode).toBe(mode);
+  }
+  window.history.replaceState({}, "", "/?mode=invalide");
+  expect(routeForUser(readRoute(), user).mode).toBe("walk");
+  expect(urlFor(readRoute())).toBe("/");
+});
+
 test("Tout est le filtre initial et Terrestre conserve les courses et marches", () => {
   window.history.replaceState({}, "", "/");
-  expect(readRoute()).toEqual({ path: "/", mode: "all", range: String(new Date().getFullYear()) });
+  expect(routeForUser(readRoute())).toEqual({ path: "/", mode: "all", range: String(new Date().getFullYear()) });
   expect(urlFor(readRoute())).toBe("/");
   const data = ["run", "walk", "swim", "strength"].map((type, i) => ({
     type, date: "2026-03-16", user_id: "a", distance: i === 3 ? 0 : (i + 1) * 1000, duration_s: 120

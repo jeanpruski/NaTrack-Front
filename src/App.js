@@ -21,7 +21,7 @@ import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
 import { apiGet, apiJson } from "./utils/api";
 import { canChangeSession, currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
-import { profilePath, readRoute, slug, urlFor } from "./utils/routing";
+import { profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
@@ -59,7 +59,8 @@ const modalTitles = {
 export default function App() {
   const { user, token, login, logout, setSyncVisibility, updateAccount } = useEditAuth();
   const theme = useTheme();
-  const [route, setRoute] = useState(readRoute);
+  const [selection, setSelection] = useState(readRoute);
+  const route = routeForUser(selection, user);
   const restore = useRef(null);
   const [modal, setModal] = useState(() =>
     route.path.startsWith("/user/") &&
@@ -118,12 +119,12 @@ export default function App() {
   );
   const go = useCallback(
     (next, replace = false) => {
-      const target = { ...route, ...next };
+      const target = { ...selection, ...next };
       if (next.path && next.view === undefined) delete target.view;
       setFocusRoute(null);
       const { history } = window;
       const href = urlFor(target);
-      if (href === urlFor(route)) {
+      if (href === urlFor(selection)) {
         setModal(null);
         return;
       }
@@ -141,11 +142,11 @@ export default function App() {
         );
         history.pushState({ internal: true }, "", href);
       }
-      setRoute(target);
+      setSelection(target);
       setModal(null);
       if (!replace) window.scrollTo(0, 0);
     },
-    [route, modal],
+    [selection, modal],
   );
   const goBack = () => {
     if (window.history.state?.internal) window.history.back();
@@ -187,7 +188,7 @@ export default function App() {
     const onPop = (event) => {
       restore.current = event.state || {};
       setFocusRoute(null);
-      setRoute(readRoute());
+      setSelection(readRoute());
       setModal(null);
     };
     window.addEventListener("popstate", onPop);
@@ -294,7 +295,7 @@ export default function App() {
     go(
       {
         path: profilePath(modal.target),
-        mode: matchesSport(values.type, mode) ? mode : values.type,
+        mode: matchesSport(values.type, mode) ? selection.mode : values.type,
         range: outside ? values.date.slice(0, 4) : range,
       },
       isProfile && path === profilePath(modal.target),
@@ -663,6 +664,11 @@ export default function App() {
                   gpsCount={access.count}
                   onSaved={(result) => {
                     updateAccount(result);
+                    if (result.user && result.user.preferred_sport !== user.preferred_sport && selection.mode) {
+                      const next = { ...selection, mode: null };
+                      window.history.replaceState(window.history.state, "", urlFor(next));
+                      setSelection(next);
+                    }
                     if (result.user) refresh();
                   }}
                   run={run}

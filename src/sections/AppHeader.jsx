@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Activity,
   CalendarDays,
@@ -12,7 +12,6 @@ import {
   Sun,
   Trophy,
 } from "lucide-react";
-import { ProfilePhoto } from "../components/ProfilePhoto";
 import { SportSwitch } from "../components/Sport";
 import { profilePath } from "../utils/routing";
 import { getPeriod } from "../utils/appUtils";
@@ -36,6 +35,8 @@ export function AppHeader({
   refreshing,
 }) {
   const Theme = isDark ? Sun : Moon;
+  const [unavailable, setUnavailable] = useState(null);
+  const avatar = user?.avatar && user.avatar !== unavailable ? user.avatar : null;
   return (
     <header className="header">
       <div className="wrap header-inner">
@@ -88,32 +89,35 @@ export function AppHeader({
               <span>Ajouter</span>
             </button>
           )}
-          {user?.avatar && <ProfilePhoto member={user} viewer={user} />}
           <button
             title={user ? "Mon compte" : "Connexion"}
             className={user ? "account" : "btn primary"}
+            aria-haspopup="dialog"
             onClick={onAccount}
             aria-label={user ? "Mon compte" : "Connexion"}
             aria-describedby={gpsCount ? "gps-inbox" : undefined}
           >
             {user ? (
               <>
-                {user.avatar ? (
-                  <Settings size={19} />
+                {avatar ? (
+                  <>
+                    <span className="profile-photo">
+                      <img src={avatar} alt="" onError={() => setUnavailable(avatar)} />
+                    </span>
+                    <Settings size={19} />
+                  </>
                 ) : (
-                  <span className="avatar">{Array.from(user.name)[0]}</span>
+                  <>
+                    <span className="avatar">{Array.from(user.name)[0]}</span>
+                    <ChevronDown size={15} />
+                  </>
                 )}
                 {!!gpsCount && (
-                  <span
-                    className="gps-count"
-                    id="gps-inbox"
-                    aria-label={gpsCount + " demande(s) GPS en attente"}
-                    title="Demandes GPS en attente"
-                  >
+                  <span className="gps-count" id="gps-inbox" title="Demandes GPS en attente">
                     {gpsCount}
+                    <span className="sr-only"> demande{gpsCount > 1 ? "s" : ""} GPS en attente</span>
                   </span>
                 )}
-                {!user.avatar && <ChevronDown size={15} />}
               </>
             ) : (
               <>

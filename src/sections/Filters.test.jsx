@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppHeader, Filters } from "./AppHeader";
 import { Ranking } from "./GlobalDashboard";
 import { getPeriod } from "../utils/appUtils";
-import { readRoute } from "../utils/routing";
+import { readRoute, routeForUser } from "../utils/routing";
 
 test("le logo est le seul accès à l’accueil, avec ou sans connexion", () => {
   const navigate = jest.fn();
@@ -24,9 +24,28 @@ test("le logo est le seul accès à l’accueil, avec ou sans connexion", () => 
   ]);
 });
 
+test("la photo et la roue dentée ouvrent le même compte, sans agrandissement dans le bandeau", () => {
+  const onAccount = jest.fn();
+  const user = { id: "1", name: "Jean", avatar: "portrait.jpg" };
+  render(<AppHeader route={{ path: "/" }} user={user} onAccount={onAccount} gpsCount={2} />);
+  const button = screen.getByRole("button", { name: "Mon compte" });
+  expect(button).toHaveAccessibleDescription("2 demandes GPS en attente");
+  expect(screen.queryByRole("button", { name: /Agrandir/ })).toBeNull();
+  const photo = button.querySelector("img");
+  expect(photo).toHaveAttribute("src", user.avatar);
+  fireEvent.click(photo);
+  fireEvent.click(button.querySelector("svg"));
+  expect(onAccount).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.error(photo);
+  expect(button).toHaveTextContent("J");
+  fireEvent.click(button);
+  expect(onAccount).toHaveBeenCalledTimes(3);
+});
+
 test("les filtres commencent par Tout et l’année courante", () => {
   window.history.replaceState({}, "", "/");
-  const route = readRoute();
+  const route = routeForUser(readRoute());
   render(<Filters route={route} years={[route.range]} period={getPeriod(route.range)} />);
   const buttons = within(screen.getByRole("group", { name: "Sport" })).getAllByRole("button");
   expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
