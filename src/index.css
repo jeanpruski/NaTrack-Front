@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   --bg: #f0f9ff;
   --sky: #087ba9;
   --surface: #fff;
@@ -30,7 +34,18 @@
   --danger: #fb8e9a;
   color-scheme: dark;
 }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-top: var(--safe-top); }
+#root { padding-inline: var(--safe-left) var(--safe-right); }
+/* En mode installé, le contenu défile sous la barre d’état translucide d’iOS. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: var(--surface);
+  pointer-events: none;
+  z-index: 20;
+}
 #page-loader {
   position: fixed;
   inset: 0;
@@ -81,7 +96,7 @@ h2 > svg { width: 20px; height: 20px; color: var(--accent); stroke-width: 2; }
 h3 { font-size: 16px; }
 small, .coverage { color: var(--muted); font-size: 12px; }
 .wrap { width: min(1184px, calc(100% - 88px)); margin-inline: auto; }
-main { padding-bottom: max(42px, env(safe-area-inset-bottom)); }
+main { padding-bottom: max(42px, var(--safe-bottom)); }
 .inline, .btn, .text-btn, .icon-btn, .account, .header-actions, .filters, .panel-head, .like, .period,
 .sports, .sports button, .toolbar, nav, nav button, .log-actions, .log-main, .profile-actions {
   display: flex;
@@ -105,7 +120,7 @@ main { padding-bottom: max(42px, env(safe-area-inset-bottom)); }
 .text-btn { color: var(--accent); width: fit-content; }
 .text-btn:hover, .name:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
 .danger, .form-error { color: var(--danger); }
-.header { background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+.header { background: var(--surface); border-bottom: 1px solid var(--line); padding-top: var(--safe-top); }
 .header-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 56px; }
 .brand { width: 143px; flex-shrink: 0; }
 .brand img { width: 100%; }
@@ -252,20 +267,40 @@ progress::-moz-progress-bar { background: #10b981; }
 .strava-link img { width: 11px; }
 .strava-link:hover { text-decoration: underline; }
 
-body:has(dialog[open]) { overflow: hidden; }
+html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; }
 dialog {
+  --dialog-height: 90dvh;
+  --dialog-gap: 14px;
+  --dialog-pad: 25px;
+  --dialog-bg: var(--surface);
+  /* Le dialogue natif est positionné par rapport à l’écran, hors de #root. */
+  position: fixed;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   margin: auto;
-  width: min(450px, calc(100vw - 28px));
+  width: 450px;
+  max-width: calc(100% - var(--safe-left) - var(--safe-right) - 2 * var(--dialog-gap));
+  max-height: min(var(--dialog-height), 100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--dialog-gap));
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 0;
-  max-height: 90dvh;
-  background: var(--surface);
+  background: var(--dialog-bg);
   border-radius: 21px;
   box-shadow: 0 30px 120px #07191540;
   color: var(--ink);
 }
 dialog::backdrop { background: #081c1c75; backdrop-filter: blur(5px); }
-.dialog-content { padding: 20px 25px 26px; }
-.dialog-content .panel-head { margin: 0 -7px 18px 0; }
+.dialog-content { padding: 0 var(--dialog-pad) 26px; }
+.dialog-content > .panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--dialog-bg);
+  padding: 16px var(--dialog-pad) 12px;
+  margin: 0 calc(-1 * var(--dialog-pad)) 6px;
+  flex-wrap: nowrap;
+}
+.dialog-content > .panel-head .icon-btn { width: 44px; height: 44px; flex: none; margin-right: -7px; }
+.dialog-content > fieldset { isolation: isolate; min-width: 0; }
 .dialog-content h2 { font-size: 21px; }
 .form, .form label, .field, .strava { display: grid; gap: 16px; min-width: 0; }
 .form .btn { width: 100%; }

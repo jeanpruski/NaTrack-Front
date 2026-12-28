@@ -139,7 +139,7 @@
   .strava-link { margin-right: 5px; }
   .log-actions .icon-btn, .like { min-width: 31px; padding-inline: 2px; gap: 3px; }
   .profile-actions .btn { font-size: 12px; padding-inline: 6px; gap: 5px; }
-  .dialog-content { padding-inline: 18px; }
+  dialog { --dialog-pad: 18px; }
 }
 @media (max-width: 380px) {
   .header-actions .refresh, nav button svg, .summary-stats svg, .period:not(.small) svg:first-child { display: none; }
