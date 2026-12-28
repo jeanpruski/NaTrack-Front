@@ -31,6 +31,7 @@ import { ProfileStats } from "./sections/Dashboard";
 import { DayActivities } from "./components/ActivityRoute";
 import { History, PersonalHistory } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
+import { HeartRate } from "./sections/HeartRate";
 import { ProfilePhoto } from "./components/ProfilePhoto";
 import { Account } from "./sections/Account";
 import { DeleteSession, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
@@ -517,6 +518,7 @@ export default function App() {
                   onCalendar={() => go({ view: "calendrier" })}
                 />
                 <VolumeChart {...{ rows, stats, period, mode, byTime }} />
+                {own && token && <HeartRate key={user.id} {...{ rows, sessions, period, revision, token }} />}
               </>
             )}
             {profile && view === "calendrier" && (

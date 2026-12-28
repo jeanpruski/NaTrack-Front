@@ -1,0 +1,244 @@
+.heart .panel-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 14px;
+}
+.heart .panel-head h2 > svg {
+  display: inline-block;
+  color: var(--accent);
+  width: 26px;
+  height: 26px;
+}
+.heart .panel-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.heart .panel-head button {
+  margin-left: auto;
+}
+.heart-body {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.7fr) minmax(0, 2fr) minmax(230px, 1fr);
+  align-items: stretch;
+  gap: clamp(20px, 2.5vw, 36px);
+  margin-top: 24px;
+}
+.heart-metrics,
+.heart-compare {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 14px;
+}
+.heart-compare {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+.heart-metrics > strong,
+.heart-compare > strong {
+  font: var(--headline);
+  font-size: clamp(38px, 4vw, 58px);
+  letter-spacing: -0.03em;
+  margin: 14px 0 7px;
+}
+.heart-compare > strong {
+  color: var(--accent);
+  font-size: 42px;
+  margin: 10px 0;
+}
+.heart-body em {
+  font-size: 0.48em;
+  letter-spacing: 0;
+}
+.heart-body small,
+.heart p,
+.heart > small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.heart p,
+.heart > small {
+  display: block;
+  margin-top: 14px;
+}
+.heart-metrics > span:last-child {
+  padding-top: 18px;
+}
+.heart-metrics span b {
+  padding-left: 4px;
+  white-space: nowrap;
+}
+.heart-compare > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.heart-compare b {
+  white-space: nowrap;
+}
+.heart-compare small {
+  display: block;
+  font-size: 12px;
+}
+.heart-compare h3,
+.heart-metrics > b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.heart-chart {
+  min-width: 0;
+  align-self: center;
+}
+.heart-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+.heart-chart figcaption span::first-letter {
+  text-transform: uppercase;
+}
+.heart-plot {
+  display: flex;
+  height: 124px;
+  margin: 0 10px 31px 40px;
+  position: relative;
+}
+.heart-plot > span {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed var(--line);
+}
+.heart-plot span i {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -9px;
+  font: 12px Inter;
+  color: var(--muted);
+}
+.heart-plot svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.heart-plot button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.heart-plot button > i {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  color: var(--accent);
+  border: 2px solid currentColor;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.heart-plot button[aria-pressed="true"] > i {
+  background: var(--accent);
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.heart-plot button small {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.heart-plot button:last-child:not(:first-child) small {
+  left: auto;
+  right: -9px;
+  transform: none;
+}
+.heart-settings > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.heart select {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.heart-settings .btn {
+  font-size: 13px;
+}
+.heart [role="alert"] {
+  color: var(--danger);
+}
+@media (max-width: 900px) {
+  .heart-body {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 1fr);
+    gap: 18px;
+  }
+  .heart-chart {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 600px) {
+  .heart .panel-head h2 {
+    font-size: 28px;
+  }
+  .heart-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .heart-metrics {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .heart-metrics > strong {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .heart-metrics span,
+  .heart-metrics small {
+    grid-column: 1/-1;
+  }
+  .heart-metrics > span {
+    margin-top: 6px;
+  }
+  .heart-metrics > span:last-child {
+    padding-top: 0;
+  }
+  .heart-compare {
+    padding: 16px 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .heart-metrics select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .heart-plot {
+    height: 110px;
+  }
+  .heart-plot button small {
+    font-size: 10px;
+  }
+}
