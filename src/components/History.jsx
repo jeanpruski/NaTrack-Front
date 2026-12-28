@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import dayjs from "dayjs";
-import { Activity, ArrowRight, LockKeyhole, Heart, ChevronDown, ChevronRight, Pencil, Route, Search } from "lucide-react";
+import { Activity, ArrowRight, LockKeyhole, ChevronDown, ChevronRight, Pencil, Route, Search } from "lucide-react";
 import { distanceLabel, duration, plural, speed, sports } from "../utils/appUtils";
+import { LikeButton } from "./LikeButton";
 import { SportIcon } from "./Sport";
 
 export function PersonalHistory({ listKey, ...props }) {
@@ -62,6 +63,7 @@ function HistoryList({
   onEdit,
   onRoute,
   onLike,
+  token,
   likes,
   pending,
   user,
@@ -171,17 +173,15 @@ function HistoryList({
                     </button>
                   )}
                   {!privateSession && !s.from_archive && (
-                    <button
-                      className="like"
-                      aria-pressed={liked}
-                      title={mine ? "Encouragements" : "Encourager"}
-                      disabled={mine || pending.has(s.id)}
-                      onClick={() => onLike(s.id)}
-                      aria-label={liked ? "Retirer mon encouragement" : "Encourager"}
-                    >
-                      <Heart size={16} fill={liked ? "currentColor" : "none"} />
-                      {s.likes_count}
-                    </button>
+                    <LikeButton
+                      sessionId={s.id}
+                      count={s.likes_count}
+                      token={token}
+                      mine={mine}
+                      liked={liked}
+                      pending={pending.has(s.id)}
+                      onLike={onLike}
+                    />
                   )}
                   <ChevronRight className="chev" size={16} aria-hidden="true" />
                 </div>

@@ -225,6 +225,7 @@ export default function App() {
     pending,
     onProfile: openProfile,
     onLike: toggleLike,
+    token: user?.tracker_active === false ? "" : token,
     likes: data.likes,
     profile,
     onRoute: showActivity,

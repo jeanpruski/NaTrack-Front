@@ -15,6 +15,34 @@
 .open-activity { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 9px; z-index: 1; }
 .log-row:has(.open-activity:is(:hover, :focus-visible)) { background: var(--hover); box-shadow: -9px 0 var(--hover), 9px 0 var(--hover); }
 .log-main .name, .log-main .strava-link, .log-actions button { position: relative; z-index: 2; }
+.like-anchor { display: flex; position: relative; z-index: 2; }
+.like[aria-disabled=true] { cursor: default; }
+.log-row:has(.like-tip) { z-index: 3; }
+.like-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: -2px;
+  width: max-content;
+  max-width: min(250px, 70vw);
+  padding: 8px 12px;
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #0e253224;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.like-tip::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: var(--ink);
+}
+.like-tip.below { top: calc(100% + 6px); bottom: auto; }
+.like-tip.below::after { top: auto; bottom: 100%; transform: rotate(180deg); }
 .log-main .name { text-align: left; width: fit-content; }
 .log-actions .chev { margin-left: 6px; flex-shrink: 0; }
 .route-hint { color: var(--accent); flex-shrink: 0; margin-right: 4px; }
