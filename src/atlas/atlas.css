@@ -43,7 +43,7 @@ body::after {
   background: linear-gradient(170deg, #f8faf6 42%, #edfaff, #ecfff3);
 }
 .brand-backdrop img {
-  opacity: 0.09;
+  opacity: 0.22;
 }
 .dark .brand-backdrop img {
   opacity: 0.1;
