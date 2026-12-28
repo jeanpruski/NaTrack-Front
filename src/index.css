@@ -123,6 +123,8 @@ nav { align-items: stretch; }
 .avatar { display: grid; place-items: center; font-weight: 700; border-radius: 50%; color: var(--accent); background: var(--tint); width: 36px; height: 36px; }
 .toolbar { justify-content: space-between; margin-block: 34px 24px; gap: 20px; }
 .filters { gap: 14px; }
+.toolbar > .filters:only-child { display: contents; }
+.toolbar > .filters:only-child .period { margin-left: auto; }
 .sports { padding: 4px; height: 44px; gap: 3px; border-radius: 13px; }
 .sports button { justify-content: center; height: 100%; padding-inline: 14px; border-radius: 9px; color: var(--muted); gap: 6px; }
 .sport-short { display: none; }

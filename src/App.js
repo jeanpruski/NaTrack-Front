@@ -21,7 +21,6 @@ import { NewsArchive } from "./sections/NewsArchive";
 const MIN_LOADER_MS = 1500;
 
 const titles = {
-  "/": "L’équipe",
   "/activites": "Activités",
   "/classement": "Classement",
   "/events": "Événements",
@@ -253,11 +252,11 @@ export default function App() {
         {isProfile && (
           <button className="text-btn back" onClick={() => go({ path: "/" })}>
             <ArrowLeft size={16} />
-            Retour à l’équipe
+            Retour
           </button>
         )}
         <div className="toolbar">
-          <h1>{profile?.name || titles[path] || (missing ? "Profil introuvable" : "Profil")}</h1>
+          {!home && <h1>{profile?.name || titles[path] || (missing ? "Profil introuvable" : "Profil")}</h1>}
           {archive ? (
             <select
               aria-label="Événements"
