@@ -41,7 +41,7 @@ export function Bilan({ rows, stats, byTime, mode, period, gps, onMap, profile }
     <section className="bilan-hero" aria-label="Bilan de la période">
       <div className="hero-art" aria-hidden>
         {gps.routes.length ? (
-          <MapView rows={gps.routes} mode="heat" compact />
+          <MapView rows={gps.routes} mode="heat" compact focusLatest />
         ) : (
           <Signature rows={rows} byTime={byTime} />
         )}

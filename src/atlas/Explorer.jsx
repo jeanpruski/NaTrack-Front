@@ -164,7 +164,8 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
 
 export function Atlas({ gps, onOpen, period, focus }) {
   const { routes, loading, error, retry } = gps;
-  const groups = useMemo(() => groupRoutes(routes), [routes]);
+  const [frequentFirst, setFrequentFirst] = useState(false);
+  const groups = useMemo(() => groupRoutes(routes, frequentFirst), [routes, frequentFirst]);
   const [mode, setMode] = useState("heat");
   const [id, setId] = useState(focus);
   const selected = groups.find((g) => g.some((r) => r.id === id));
@@ -197,10 +198,20 @@ export function Atlas({ gps, onOpen, period, focus }) {
           ))}
         </div>
         <div className="atlas-index">
-          <b>{selected ? "Sorties sur ce parcours" : "Parcours fréquents"}</b>
-          {selected && <button onClick={() => setId(null)}>Tout afficher</button>}
+          <b>
+            {selected ? "Sorties sur ce parcours" : frequentFirst ? "Parcours fréquents" : "Parcours récents"}
+          </b>
+          {selected ? (
+            <button onClick={() => setId(null)}>Tous les parcours</button>
+          ) : (
+            groups.length > 1 && (
+              <button onClick={() => setFrequentFirst(!frequentFirst)}>
+                {frequentFirst ? "Par date" : "Par fréquence"}
+              </button>
+            )
+          )}
         </div>
-        <div className="route-list">
+        <div className="route-list" key={selected ? selected[0].id : String(frequentFirst)}>
           {selected
             ? selected.map((row) => (
                 <button key={row.id} onClick={() => onOpen(row)}>
@@ -220,11 +231,10 @@ export function Atlas({ gps, onOpen, period, focus }) {
                   <button key={row.id} onClick={() => setId(row.id)}>
                     <Trace points={row.points} />
                     <span>
-                      <b>
-                        {row.strava_name || sports[row.type].label + " · " + dayjs(row.date).format("D MMM")}
-                      </b>
+                      <b>{row.strava_name || sports[row.type].label}</b>
                       <small>
-                        {distanceLabel(row.distance)} · {plural(group.length, "sortie")}
+                        {dayjs(row.date).format("D MMM")} · {distanceLabel(row.distance)} ·{" "}
+                        {plural(group.length, "sortie")}
                       </small>
                     </span>
                     <ChevronRight size={14} />
@@ -244,7 +254,7 @@ export function Atlas({ gps, onOpen, period, focus }) {
       <div className="atlas-globe">
         {shown.length ? (
           <>
-            <MapView rows={shown} mode={mode} />
+            <MapView rows={shown} mode={mode} focusLatest={!selected} />
             {mode === "heat" && (
               <div className="heat-key">
                 Fréquence de passage

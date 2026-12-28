@@ -36,6 +36,23 @@ test("les comparaisons distinguent des circuits de même longueur, le sens et le
     expect(sameRoute(run, b)).toBe(false);
   expect(groupRoutes([run, close, { ...run, type: "swim" }]).map((g) => g.length)).toEqual([2, 1]);
 });
+test("une sortie récente loin du parcours habituel passe en tête, avec un tri par fréquence facultatif", () => {
+  const recent = {
+    ...run,
+    id: "dernière",
+    shape: track([
+      [35.68, 139.76],
+      [35.69, 139.76],
+      [35.69, 139.77],
+    ]).sample(32),
+  };
+  const rows = [recent, { ...run, id: "hier" }, { ...run, id: "avant-hier" }];
+  const byDate = groupRoutes(rows);
+  expect(byDate[0]).toEqual([recent]);
+  expect(byDate[1].map((r) => r.id)).toEqual(["hier", "avant-hier"]);
+  expect(groupRoutes(rows, true).map((group) => group.length)).toEqual([2, 1]);
+  expect(rows[0]).toBe(recent);
+});
 test("fréquence par séance, sans compter deux fois une boucle", () => {
   const loop = { points: [...points, ...[...points].reverse()] };
   expect(heatLines([loop])[5]).toHaveLength(0);

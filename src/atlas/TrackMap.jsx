@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { LocateFixed, Map, Minus, Plus } from "lucide-react";
+import { Globe2, LocateFixed, Map, Minus, Plus } from "lucide-react";
 import { MapPreference } from "./MapView";
 import { heatLines, track } from "./geometry";
 
@@ -31,7 +31,10 @@ function paint(layer, rows, mode, series, selection) {
       stroke(bucket, heat[i], 2.4 + i * 0.5, 0.92);
     });
   } else if (mode === "routes") {
-    rows.forEach((row, i) => stroke(row.points, colors[i % colors.length], 3.4, 0.84));
+    // Dessiner la sortie la plus récente en dernier pour qu’elle reste visible.
+    for (let i = rows.length - 1; i >= 0; i--) {
+      stroke(rows[i].points, colors[i % colors.length], i === 0 ? 4.5 : 3.4, i === 0 ? 1 : 0.84);
+    }
   } else {
     const { points, distance } = rows[0];
     const path = track(points);
@@ -96,6 +99,7 @@ export default function TrackMap({
   cursor,
   selection,
   compact = false,
+  focusLatest = false,
   label = "Carte des parcours GPS",
 }) {
   const box = useRef(null),
@@ -109,7 +113,7 @@ export default function TrackMap({
       attributionControl: false,
       zoomSnap: 0.2,
       maxZoom: 19,
-      minZoom: 1,
+      minZoom: 0,
       scrollWheelZoom: false,
       preferCanvas: true,
       dragging: !compact,
@@ -131,14 +135,51 @@ export default function TrackMap({
   }, [compact]);
   useEffect(() => {
     const map = instance.current;
-    const bounds = L.latLngBounds([]);
-    rows.forEach((row) => bounds.extend(L.latLngBounds(row.points)));
-    fit.current = () => {
+    // useTracks conserve l’ordre antéchronologique après avoir écarté les séances sans GPS.
+    // Seul le cadrage change, la carte conserve les passages de toute la période.
+    const areas = rows.map((row) => L.latLngBounds(row.points));
+    const all = L.latLngBounds([]);
+    areas.forEach((area) => all.extend(area));
+    const frame = (bounds) => {
       map.invalidateSize();
-      map.fitBounds(bounds, { animate: false, padding: compact ? [16, 16] : [38, 38], maxZoom: 17 });
+      const narrow = map.getSize().x < 770;
+      const atlas = focusLatest && !compact;
+      map.fitBounds(bounds, {
+        animate: false,
+        paddingTopLeft: atlas ? [38, narrow ? 130 : 60] : compact ? [16, 16] : [38, 38],
+        paddingBottomRight: atlas ? [60, narrow ? 68 : 110] : compact ? [16, 16] : [38, 38],
+        maxZoom: 17,
+      });
     };
+    fit.current = (showAll = false) => frame(focusLatest && !showAll ? areas[0] : all);
     fit.current();
-  }, [rows, compact]);
+    if (!focusLatest || compact || areas.length < 2) return;
+
+    // À l’échelle mondiale, un parcours entier peut mesurer moins d’un pixel.
+    const locations = L.layerGroup().addTo(map);
+    const showLocations = () => {
+      locations.clearLayers();
+      if (map.getZoom() >= 9) return;
+      for (let i = areas.length - 1; i >= 0; i--) {
+        const area = areas[i];
+        L.circleMarker(area.getCenter(), {
+          radius: i === 0 ? 8 : 6,
+          color: "#032230",
+          weight: 2,
+          fillColor: i === 0 ? "#bafb42" : "#4cdfff",
+          fillOpacity: 1,
+        })
+          .on("click", () => frame(area))
+          .addTo(locations);
+      }
+    };
+    showLocations();
+    map.on("zoomend", showLocations);
+    return () => {
+      map.off("zoomend", showLocations);
+      locations.remove();
+    };
+  }, [rows, compact, focusLatest]);
   useEffect(() => {
     const map = instance.current;
     const layer = L.layerGroup().addTo(map);
@@ -189,7 +230,22 @@ export default function TrackMap({
             <button type="button" aria-label="Zoom arrière" onClick={() => instance.current.zoomOut()}>
               <Minus size={18} />
             </button>
-            <button type="button" aria-label="Recentrer" onClick={() => fit.current()}>
+            {focusLatest && rows.length > 1 && (
+              <button
+                type="button"
+                aria-label="Voir tous les tracés"
+                title="Voir tous les tracés"
+                onClick={() => fit.current(true)}
+              >
+                <Globe2 size={18} />
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={focusLatest ? "Recentrer sur le dernier tracé" : "Recentrer"}
+              title={focusLatest ? "Recentrer sur le dernier tracé" : "Recentrer"}
+              onClick={() => fit.current()}
+            >
               <LocateFixed size={18} />
             </button>
           </div>

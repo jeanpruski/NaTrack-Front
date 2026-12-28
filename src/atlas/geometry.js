@@ -47,14 +47,14 @@ export function sameRoute(a, b) {
   );
 }
 
-export function groupRoutes(rows) {
+export function groupRoutes(rows, frequentFirst = false) {
   const groups = [];
   for (const row of rows) {
     const group = groups.find((g) => sameRoute(g[0], row));
     if (group) group.push(row);
     else groups.push([row]);
   }
-  return groups.sort((a, b) => b.length - a.length);
+  return frequentFirst ? groups.sort((a, b) => b.length - a.length) : groups;
 }
 
 // Un seul passage par séance dans chaque case, y compris pour un aller-retour.
