@@ -78,43 +78,34 @@
   color: var(--lime);
   font-style: normal;
 }
-.results-banner {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  row-gap: 18px;
+.scoreboard.results-banner {
+  min-height: 0;
+  padding-block: clamp(18px, 2vw, 30px);
 }
 .results-banner .stadium {
-  right: auto;
-  left: 8%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   opacity: 0.48;
-  mask-image: linear-gradient(90deg, transparent 4%, black 48%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent, black 48%, transparent);
 }
 .podium {
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-end;
-  flex: 1 0 auto;
-  flex-wrap: wrap;
-  max-width: 100%;
-  row-gap: 14px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  text-align: center;
 }
 .podium button {
   display: flex;
   align-items: center;
+  justify-content: center;
   text-align: left;
   gap: 13px;
   min-width: 0;
-  max-width: 100%;
-  flex: 0 0 max-content;
-  color: white;
-  padding: 10px clamp(14px, 2.1vw, 38px);
-  position: relative;
+  padding: 8px 12px;
 }
 .podium button + button {
   border-left: 1px solid #ffffff3b;
-}
-.podium button:last-child {
-  padding-right: 4px;
 }
 .podium img {
   width: clamp(54px, 5.2vw, 85px);
@@ -498,24 +489,13 @@
   }
   .podium button {
     gap: 9px;
-    padding-inline: 15px;
+    padding-inline: 8px;
   }
   .podium img {
     width: 50px;
   }
   .podium b {
     font-size: 12px;
-  }
-}
-@media (min-width: 1021px) and (max-width: 1280px) {
-  .podium button {
-    flex-direction: column;
-    text-align: center;
-    gap: 6px;
-    padding: 0 16px;
-  }
-  .podium img {
-    width: 52px;
   }
 }
 @media (max-width: 1020px) {
@@ -558,13 +538,6 @@
   }
   .feed .log .log-row:not(.labels) {
     gap: 6px;
-  }
-  .podium button {
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    text-align: center;
-    padding: 0 17px;
   }
   .podium strong {
     font-size: 24px;
@@ -611,27 +584,19 @@
   .score-stats dt {
     font-size: 11px;
   }
-  .results-banner {
-    display: block;
-  }
-  .podium {
-    margin-top: 20px;
-    justify-content: space-evenly;
-  }
-  .podium button,
-  .podium button:last-child {
-    flex: 1 0 max-content;
-    padding: 0 5px;
+  .podium button {
+    flex-direction: column;
+    justify-content: flex-start;
+    text-align: center;
+    padding: 0 3px;
     gap: 4px;
   }
   .podium span {
+    max-width: 100%;
     gap: 3px;
   }
   .podium img {
     width: 48px;
-  }
-  .podium strong {
-    font-size: 24px;
   }
   .team-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -718,15 +683,11 @@
   .score-title h1 {
     font-size: 43px;
   }
-  .results-banner .stadium {
-    top: 12%;
-    opacity: 0.7;
-  }
-  .podium {
-    margin-top: 12px;
+  .scoreboard.results-banner {
+    padding-inline: 8px;
   }
   .podium strong {
-    font-size: 21px;
+    font-size: clamp(16px, 5vw, 24px);
   }
   .podium b {
     font-size: 11px;
@@ -813,9 +774,6 @@
   }
   .scoreboard .stadium {
     right: -144px;
-  }
-  .podium strong {
-    font-size: 18px;
   }
   .feed .log-main .name,
   .journal .log-main .name {

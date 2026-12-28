@@ -89,13 +89,17 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, on
       aria-label="Résumé de la sélection"
     >
       <Lanes />
-      <div className="score-title">
-        <div className="eyebrow">
-          <i className="marks" />
-          {sport} <span>/</span> {period.label}
+      {ranking ? (
+        <h1 className="sr-only">Classement · {sport} · {period.label}</h1>
+      ) : (
+        <div className="score-title">
+          <div className="eyebrow">
+            <i className="marks" />
+            {sport} <span>/</span> {period.label}
+          </div>
+          <h1>Activités</h1>
         </div>
-        <h1>{ranking ? "Classement" : "Activités"}</h1>
-      </div>
+      )}
       {ranking ? (
         <div className="podium">
           {leaders.map((m) => (

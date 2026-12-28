@@ -29,6 +29,17 @@ test("le journal garde les distances sans durée et le temps de renforcement", (
   expect(screen.getByText("Durée cumulée").parentElement).toHaveTextContent("1 h 20");
   expect(screen.getByText("Séances").parentElement).toHaveTextContent("3");
 });
+test("le bandeau du classement réserve toute sa largeur au podium", () => {
+  const ranked = [...users, { id: "4", name: "Camille D." }].map((member, i) => ({
+    ...member, rank: i + 1, distance: 5000 - i * 1000,
+  }));
+  const { container } = render(<Scoreboard {...props} path="/classement" ranked={ranked} />);
+  expect(screen.getByRole("heading", { name: /Classement.*Tous les sports.*2026/ })).toHaveClass("sr-only");
+  expect(container.querySelector(".score-title")).toBeNull();
+  expect(screen.getAllByRole("button")).toHaveLength(3);
+  expect(screen.queryByText("Camille D.")).not.toBeInTheDocument();
+});
+
 test("le podium présente les membres classés et ouvre leur profil, y compris par durée", () => {
   const onProfile = jest.fn();
   const { rerender } = render(<Scoreboard {...props} path="/classement" onProfile={onProfile} />);
