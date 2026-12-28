@@ -267,8 +267,9 @@ export function SessionForm({ run, session, mode, target, save, remove }) {
   );
 }
 
-export const importReport = ({ created, updated, skipped }) =>
-  `${plural(created, "ajout")} · ${updated} mise${updated > 1 ? "s" : ""} à jour · ${skipped} ignorée${skipped > 1 ? "s" : ""}`;
+export const importReport = ({ created, updated, skipped, uncertain }) =>
+  `${plural(created, "ajout")} · ${updated} mise${updated > 1 ? "s" : ""} à jour · ${skipped} ignorée${skipped > 1 ? "s" : ""}` +
+  (uncertain ? ` · ${uncertain} à vérifier` : "");
 
 export function ImportForm({ run, target, owner, canShare, published, onImport }) {
   const contents = useRef("");
@@ -286,7 +287,7 @@ export function ImportForm({ run, target, owner, canShare, published, onImport }
             <b>activities.csv</b> de ton archive Strava ou{" "}
           </>
         )}
-        un export NaTrack. Les doublons sont ignorés et seules les durées manquantes sont complétées.
+        un export NaTrack. Les activités Strava déjà liées gardent leur identifiant. En cas de doute, tu pourras choisir après l’import.
       </p>
       <input
         type="file"
@@ -357,8 +358,9 @@ export function ImportForm({ run, target, owner, canShare, published, onImport }
                     onChange={(e) => setLinkManual(e.target.checked)}
                   />
                   <span>
-                    Associer à Strava les séances manuelles de même date, sport et distance (durée pour le
-                    renforcement) si la correspondance est unique.{!published && " Elles deviendront privées."}
+                    Associer automatiquement les saisies du même jour et du même sport si une seule distance
+                    correspond (écart de 5 % maximum, limité à 1 km). Sans cette option, tu choisis pour
+                    chaque rapprochement.{!published && " Les séances associées deviendront privées."}
                   </span>
                 </label>
               )}
@@ -395,7 +397,7 @@ export function ImportForm({ run, target, owner, canShare, published, onImport }
   );
 }
 
-export function Account({ user, permissions, profile, logout, run, token, refresh, onVisibility, openImport, exportAll }) {
+export function Account({ user, permissions, profile, logout, run, token, refresh, onVisibility, openImport, exportAll, reviews, onReview }) {
   const [status, setStatus] = useState(null);
   const [withdrawn, setWithdrawn] = useState(null);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -423,8 +425,9 @@ export function Account({ user, permissions, profile, logout, run, token, refres
     run(async () => {
       setMessage("");
       const result = await apiJson("POST", "/strava/recover", { year: Number(year) }, token);
-      setMessage(`${year} · ${result.created} ajout(s), ${result.updated} durée(s) complétée(s).` +
-        (result.uncertain ? ` ${result.uncertain} correspondance(s) à vérifier, laissée(s) de côté.` : ""));
+      const report = year + " · " + importReport(result);
+      setMessage(report);
+      if (result.uncertain) onReview?.(report);
       setStatus({ connected: true });
       refresh();
     });
@@ -433,11 +436,13 @@ export function Account({ user, permissions, profile, logout, run, token, refres
       setMessage("");
       const result = await apiJson("POST", "/strava/sync", null, token);
       setMessage(importReport(result));
+      if (result.uncertain) onReview?.(importReport(result));
       setStatus({ connected: true });
       refresh();
     });
   return (
     <div className="form">
+      {reviews}
       <button className="btn" onClick={profile}>
         <UserRound size={17} />
         Voir mon profil · {user.name}
@@ -503,8 +508,8 @@ export function Account({ user, permissions, profile, logout, run, token, refres
             </button>
             <details className="recover-year">
               <summary>Compléter une année depuis Strava</summary>
-              <p>Ajoute les séances manquantes et complète les durées inconnues. Tes saisies
-                et distances sont conservées. En cas de doublon possible, la séance est ignorée.</p>
+              <p>Ajoute les séances absentes et complète les durées inconnues. Les saisies manuelles
+                du même sport et du même jour sont rapprochées par distance. En cas de doute, tu choisis.</p>
               <div className="inline">
                 <input type="number" aria-label="Année à compléter" step="1" min="1000"
                   max={new Date().getFullYear()} value={year} onChange={(e) => setYear(e.target.value)} />

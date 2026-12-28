@@ -11,6 +11,9 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
+import { useImportReviews } from "./hooks/useImportReviews";
+import { ImportReviews, ReviewButton } from "./components/ImportReviews";
+import { importBatches } from "./utils/importBatches";
 import { useRouteAccess } from "./hooks/useRouteAccess";
 import { RoutePermissions, RouteRequest } from "./components/RouteAccess";
 import { useAppData } from "./hooks/useAppData";
@@ -42,6 +45,7 @@ const MIN_LOADER_MS = 1500;
 const modalTitles = {
   login: "Connexion",
   account: "Mon compte",
+  reviews: "Imports à vérifier",
   stravaInvite: "Connexion à Strava",
   add: "Ajouter une séance",
   edit: "Modifier la séance",
@@ -73,6 +77,7 @@ export default function App() {
   const data = useAppData({ user, token, route, revision });
   const { users, sessions, loading, error, refreshing, profile, own } = data;
   const access = useRouteAccess(user, token, revision);
+  const reviews = useImportReviews(user, token, revision);
   const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
   const isAdmin = user?.role === "admin" && !!user.tracker_active;
   const canEdit = profile && (own || isAdmin);
@@ -287,20 +292,26 @@ export default function App() {
     setNotice(edit ? "Séance modifiée" : "Séance enregistrée");
   };
 
+  const review = (target, report) => setModal({ kind: "reviews", target, report });
+  const reviewButton = (target) => (
+    <ReviewButton
+      count={reviews.items.filter(r => !target || String(r.user_id) === String(target.id)).length}
+      onClick={() => review(target)}
+    />
+  );
   const importRows = async (items, linkManual, shareArchive, progress) => {
-    const report = { created: 0, updated: 0, skipped: 0 };
+    const report = { created: 0, updated: 0, skipped: 0, uncertain: 0 };
     let done = 0;
     try {
-      while (done < items.length) {
-        const batch = items.slice(done, done + 200);
+      for (const { batch, requireReview } of importBatches(items)) {
         progress(`Import · ${done} / ${items.length}`);
         const result = await apiJson(
           "POST",
           base + "/import",
-          { rows: batch, linkManual, shareArchive },
+          { rows: batch, linkManual: linkManual && !requireReview, shareArchive },
           token,
         );
-        for (const key of Object.keys(report)) report[key] += result[key];
+        for (const key of Object.keys(report)) report[key] += result[key] || 0;
         done += batch.length;
       }
     } catch (e) {
@@ -311,7 +322,8 @@ export default function App() {
       refresh();
     }
     go({ path: profilePath(modal.target), range: "all", mode: "all" });
-    setNotice(importReport(report));
+    if (report.uncertain) review(modal.target, importReport(report));
+    else setNotice(importReport(report));
   };
 
   const historyProps = {
@@ -348,6 +360,7 @@ export default function App() {
         refreshing={refreshing}
       />
       <main className="wrap">
+        {reviewButton()}
         {isProfile && (
           <div className="profile-bar">
             <button className="text-btn" onClick={goBack}>
@@ -544,6 +557,14 @@ export default function App() {
           onClose={() => setModal(null)}
         >
           {(run) => {
+            if (modal.kind === "reviews")
+              return (
+                <ImportReviews
+                  {...{ reviews, token, run, refresh }}
+                  member={modal.target}
+                  report={modal.report}
+                />
+              );
             if (modal.kind === "day")
               return (
                 <DayActivities rows={rows.filter((row) => row.date === modal.date)} onSelect={showActivity} />
@@ -612,6 +633,8 @@ export default function App() {
                     own={modalOwner}
                     {...{ token, run, refresh, range }}
                     onSettings={() => open("account")}
+                    reviews={reviewButton(modal.target)}
+                    onReview={(report) => review(modal.target, report)}
                   />
                 )
               );
@@ -621,6 +644,8 @@ export default function App() {
                   run={run}
                   token={token}
                   user={user}
+                  reviews={reviewButton()}
+                  onReview={(report) => review(user, report)}
                   permissions={user.tracker_active && <RoutePermissions access={access} users={users} />}
                   profile={() => openProfile(user)}
                   logout={() => {

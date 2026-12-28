@@ -1,0 +1,114 @@
+.review-button,
+.review-activity,
+.review-options small,
+.review-counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.review-button,
+.review-activity {
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.review-button {
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--accent) 21%, var(--surface));
+}
+main > .review-button {
+  margin-bottom: 16px;
+}
+.review-button svg:last-child,
+.review-options small {
+  margin-left: auto;
+}
+.review-button:hover {
+  border-color: var(--accent);
+}
+.import-review {
+  gap: 11px;
+}
+.review-counter {
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+.review-activity div {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.review-activity strong {
+  font-size: 18px;
+  color: var(--ink);
+}
+.review-activity span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-options {
+  display: grid;
+  gap: 7px;
+}
+.review-options legend {
+  font-weight: 650;
+  font-size: 14px;
+  padding: 6px 0 10px;
+}
+.form .review-options label {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.review-options label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.review-options small {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 4px;
+}
+.form .review-options input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.import-review .btn {
+  white-space: normal;
+  height: auto;
+  min-height: 43px;
+  padding: 10px;
+}
+.import-review .text-btn {
+  margin: 0 auto;
+  padding: 7px;
+  color: var(--ink);
+  text-decoration: underline;
+}
+.import-review p.review-help {
+  font-size: 12px;
+  text-align: center;
+}
+.import-review [role="status"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 370px) {
+  dialog:has(.import-review) .dialog-content h2 {
+    font-size: 26px;
+  }
+  .import-review {
+    gap: 8px;
+  }
+}

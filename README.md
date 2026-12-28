@@ -37,7 +37,7 @@ Dans **Mon compte**, connecter Strava pour les nouvelles séances ou lancer une 
 
 ### Gérer la liaison Strava d’un profil
 
-Seul un administrateur actif voit **Compte** à côté d’**Importer** et **Exporter** sur le profil d’un membre. **Vérifier la liaison** teste l’accès aux activités sans importer de séance. **Synchroniser les 30 jours** récupère les nouvelles sorties et applique les corrections de Strava aux séances liées (200 activités maximum). **Compléter l’année** protège les distances et les saisies existantes. L’administrateur reçoit les compteurs d’import. Ces actions ne donnent aucun droit GPS.
+Seul un administrateur actif voit **Compte** à côté d’**Importer** et **Exporter** sur le profil d’un membre. **Vérifier la liaison** teste l’accès aux activités sans importer de séance. **Synchroniser les 30 jours** récupère les nouvelles sorties et applique les corrections de Strava aux séances liées (200 activités maximum). **Compléter l’année** conserve les distances des séances déjà liées et rapproche les nouvelles activités des saisies manuelles. L’administrateur reçoit les compteurs d’import. Ces actions ne donnent aucun droit GPS.
 
 En cas d’absence de liaison ou d’autorisation révoquée, utiliser **Copier le lien de connexion**. Le lien du profil ouvre une invitation NaTrack. La personne se connecte à son propre compte et valide elle-même la demande sur Strava. Copier le lien ne déclenche aucun envoi.
 
@@ -67,15 +67,27 @@ Pour la course, la marche et la natation, la date et la distance suffisent une f
 
 Une notification Strava fournit l’identifiant de la sortie. L’API NaTrack récupère les valeurs et les enregistre dans MySQL. Le fil, le classement, le calendrier et les graphiques chargent ensuite les séances depuis NaTrack. La consultation du tracé d’une séance Strava demande la géométrie à Strava.
 
-Pour retrouver des durées ou des sorties manquantes, choisir **Mon compte → Strava → Compléter une année depuis Strava**. Cette action ponctuelle complète uniquement les durées manquantes des séances liées de même date et sport. Elle ajoute les séances absentes, conserve les distances existantes et écarte les cas où une autre saisie pourrait faire doublon. Aucune séance n’est supprimée. La synchronisation des 30 derniers jours et l’actualisation d’une activité restent disponibles pour reprendre les corrections de Strava.
+Pour retrouver des durées ou des sorties manquantes, choisir **Mon compte → Strava → Compléter une année depuis Strava**. Cette action ponctuelle complète uniquement les durées manquantes des séances liées de même date et sport. Elle ajoute les séances absentes et conserve les distances des séances déjà liées. Les saisies manuelles suivent les règles de rapprochement ci-dessous. Aucune séance n’est supprimée. La synchronisation des 30 derniers jours et l’actualisation d’une activité restent disponibles pour reprendre les corrections de Strava.
 
 Dans **Mon compte → Importer**, choisir le fichier `activities.csv` extrait de l’archive Strava. Vérifier l’aperçu en particulier pour les distances. NaTrack reconnaît les en-têtes français et anglais. Si « Distance » apparaît deux fois, la seconde valeur est en mètres. Une colonne « Distance » unique dans l’archive Strava est interprétée en kilomètres par défaut. Le sélecteur d’unité permet de corriger cette valeur avant l’import. Les autres sports et les lignes invalides sont comptés séparément des séances retenues.
 
 - Pendant un import CSV, un identifiant Strava connu complète la durée si elle manque. Les autres données déjà saisies sont conservées.
-- En cas de correspondance avec une séance manuelle de même date, même sport et même distance en mètres (ou même durée pour le renforcement), l’import Strava ignore la ligne par défaut. L’option **Associer** permet de rapprocher une correspondance unique et d’appliquer le réglage de visibilité des séances synchronisées.
+- Pour un fichier avec identifiants Strava, cocher **Associer automatiquement** pour rapprocher les correspondances uniques. Sans cette option, NaTrack demande une décision pour chaque rapprochement avec une saisie manuelle.
 - Pour le renforcement, les colonnes `Date,Type,Durée (s)` suffisent. La durée doit être positive. L’export laisse la distance et la vitesse vides.
 - Pour les sports à distance, le CSV NaTrack accepte aussi l’ancien format `Date,Métrage (m),Type`. Une durée en secondes ou au format `HH:MM:SS` et une vitesse en km/h sont facultatives. En l’absence de durée, une vitesse renseignée permet de la calculer. Une ancienne ligne sans sport est traitée comme de la natation.
 - L’import fonctionne par lots de 200 lignes. Après une interruption, relancer le même fichier pour traiter la suite. **Tout exporter** télécharge l’historique personnel. **Exporter** sur un profil suit les filtres de période et de sport.
+
+## Imports à vérifier
+
+Pour une nouvelle activité Strava, NaTrack regarde les saisies manuelles de la même personne, du même sport et du même jour local. Une distance unique à 5 % près de la saisie manuelle, avec un écart maximal de 1 km, permet une association automatique. La durée ne sert jamais à identifier une activité. Une saisie de renforcement, un tracé GPX manuel ou deux activités susceptibles de correspondre à la même saisie nécessitent un choix.
+
+En cas de doute, la fenêtre **Imports à vérifier** s’ouvre après la synchronisation ou le fichier. Pour les notifications reçues en arrière-plan, le bouton **Activités Strava à vérifier** apparaît sur la page et dans **Mon compte**. Le titulaire peut choisir pour ses séances. Un administrateur actif peut aussi traiter les demandes des membres qui publient leurs résumés.
+
+- **Mettre à jour la sélection** conserve la séance NaTrack choisie et ses « J’aime ». La distance et le temps viennent de Strava. Un temps absent laisse la durée existante intacte. La liaison remplace le GPX manuel éventuel et applique les réglages de visibilité Strava du compte.
+- **Créer une nouvelle séance** garde les saisies existantes et ajoute une activité distincte.
+- **Ne pas importer** mémorise le refus pour cette activité, y compris lors des synchronisations suivantes.
+
+Fermer la fenêtre reporte la décision. Les activités en attente ne comptent pas dans les totaux.
 
 ## Développement
 

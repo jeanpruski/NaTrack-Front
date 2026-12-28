@@ -94,7 +94,7 @@ function InviteLink({ member }) {
   );
 }
 
-export function MemberAccount({ member, own, token, run, refresh, range, onSettings }) {
+export function MemberAccount({ member, own, token, run, refresh, range, onSettings, reviews, onReview }) {
   const base = "/users/" + encodeURIComponent(member.id) + "/strava/";
   const [status, setStatus] = useState("loading");
   const [reload, setReload] = useState(0);
@@ -128,15 +128,10 @@ export function MemberAccount({ member, own, token, run, refresh, range, onSetti
         );
         setStatus("verified");
         if (action === "check") return;
-        const text =
-          action === "recover"
-            ? year +
-              " · " +
-              importReport(result) +
-              (result.uncertain ? " · " + result.uncertain + " à vérifier" : "")
-            : "30 jours · " + importReport(result);
+        const text = (action === "recover" ? year : "30 jours") + " · " + importReport(result);
         setReport(text);
         refresh();
+        if (result.uncertain) onReview?.(text);
       } catch (error) {
         if (error.status === 409) {
           setStatus("expired");
@@ -183,7 +178,7 @@ export function MemberAccount({ member, own, token, run, refresh, range, onSetti
             <h4>Les 30 derniers jours</h4>
             <p>
               Ajoute les séances manquantes et met à jour celles déjà liées à Strava, dans la limite de 200
-              activités. Les saisies manuelles sont conservées.
+              activités. NaTrack te demande de trancher en cas de doute.
             </p>
             <button className="btn primary" onClick={() => perform("sync")}>
               <RefreshCw size={16} className={pending === "sync" ? "spin" : ""} />
@@ -193,8 +188,7 @@ export function MemberAccount({ member, own, token, run, refresh, range, onSetti
           <section>
             <h4>Compléter une année</h4>
             <p>
-              Ajoute les sorties absentes et complète les durées manquantes. Les distances existantes et les
-              doublons possibles restent intacts.
+              Ajoute les sorties absentes et complète les durées manquantes. Les saisies manuelles du même jour et du même sport sont rapprochées par distance, sans comparer les durées.
             </p>
             <div className="year-action">
               <input
@@ -213,6 +207,7 @@ export function MemberAccount({ member, own, token, run, refresh, range, onSetti
           </section>
         </>
       )}
+      {reviews}
       {report && (
         <p className="sync-report" role="status">
           {report}
