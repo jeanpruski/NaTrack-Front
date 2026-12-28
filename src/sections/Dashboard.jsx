@@ -1,9 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Flag, Footprints, Medal } from "lucide-react";
-import dayjs from "dayjs";
 import { apiGet } from "../utils/api";
-import { capFirst } from "../utils/strings";
-import { distanceLabel, duration, km, plural, sports, types, recordsFor } from "../utils/appUtils";
+import { distanceLabel, duration, km } from "../utils/appUtils";
 import { PROGRESS_GOALS } from "../constants/dashboard";
 
 export function ProfileStats({ rows, profile, stats, token, revision, owner, byTime }) {
@@ -27,13 +25,6 @@ export function ProfileStats({ rows, profile, stats, token, revision, owner, byT
     return () => ctrl.abort();
   }, [id, name, since, target, initial, owner, token, revision, byTime]);
 
-  const { best, bestWeek, longestStreak } = useMemo(() => recordsFor(rows, byTime), [rows, byTime]);
-  const months = new Map();
-  for (const row of rows) {
-    if (!byTime && row.type === "strength") continue;
-    const key = row.date.slice(0, 7);
-    months.set(key, (months.get(key) || 0) + (byTime ? row.duration_s : row.distance));
-  }
   return (
     <section className="panel personal">
       <div className="panel-head">
@@ -73,50 +64,6 @@ export function ProfileStats({ rows, profile, stats, token, revision, owner, byT
           </b>
         </div>
       </div>
-      {bestWeek && (
-        <details>
-          <summary>
-            <Medal size={16} />
-            Records de la période
-          </summary>
-          <div className="records">
-            {types
-              .filter((type) => best[type])
-              .map((type) => (
-                <div key={type}>
-                  {sports[type].label}
-                  <b>
-                    {type === "strength"
-                      ? duration(best[type].duration_s)
-                      : distanceLabel(best[type].distance)}
-                  </b>
-                  <small>{dayjs(best[type].date).format("D MMM YYYY")}</small>
-                </div>
-              ))}
-            <div>
-              Meilleure semaine
-              <b>{byTime ? duration(bestWeek.duration_s) : distanceLabel(bestWeek.distance)}</b>
-              <small>Du {dayjs(bestWeek.date).format("D MMM YYYY")}</small>
-            </div>
-            <div>
-              Série la plus longue<b>{plural(longestStreak, "jour")}</b>
-            </div>
-          </div>
-        </details>
-      )}
-      {months.size > 1 && (
-        <div className="inline comparison">
-          {[...months]
-            .slice(0, 2)
-            .reverse()
-            .map(([month, value]) => (
-              <span key={month}>
-                {capFirst(dayjs(month).format("MMM YYYY"))}{" "}
-                <b>{byTime ? duration(value, true) : `${km(value)} km`}</b>
-              </span>
-            ))}
-        </div>
-      )}
       {!byTime && shoe !== null && (
         <div className="goal">
           <span>
