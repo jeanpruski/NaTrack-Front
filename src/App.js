@@ -512,12 +512,12 @@ export default function App() {
                   {...{ rows, stats, byTime, mode, period, gps, profile }}
                   onMap={mapAvailable && !byTime ? () => go({ view: "carte" }) : null}
                 />
+                <VolumeChart {...{ rows, stats, period, mode, byTime }} />
                 <Progression
                   {...{ rows, matching, period, byTime, mode }}
                   onOpen={showActivity}
                   onCalendar={() => go({ view: "calendrier" })}
                 />
-                <VolumeChart {...{ rows, stats, period, mode, byTime }} />
                 {own && token && <HeartRate key={user.id} {...{ rows, sessions, period, revision, token }} />}
               </>
             )}
