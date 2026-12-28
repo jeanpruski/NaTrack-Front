@@ -57,6 +57,7 @@ export function normType(value) {
       "strengthtraining",
       "weighttraining",
       "workout",
+      "pilates",
       "entrainement",
       "weightlifting",
       "musculation",

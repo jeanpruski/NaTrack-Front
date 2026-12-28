@@ -206,6 +206,21 @@ test("imports de musculation sans distance, repos inclus et réexport sans vites
     duration_s: 1500,
   });
 });
+test("le Pilates des exports Strava compte en renforcement sans ajouter de kilomètres", () => {
+  const { rows, ignored } = readActivities(
+    "Activity ID,Activity Date,Activity Type,Moving Time,Elapsed Time,Distance\n" +
+      "15,2026-03-01,Pilates,1200,1800,0.04\n16,2026-03-02,Pilates,900,,"
+  );
+  expect(ignored).toBe(0);
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toMatchObject({
+    type: "strength",
+    duration_s: 1800,
+    distance: 0,
+    strava_activity_id: "15",
+  });
+  expect(rows[1]).toMatchObject({ type: "strength", duration_s: 900, distance: 0 });
+});
 test("les courses incomplètes restent comptées sans fausser les vitesses", () => {
   const { rows, ignored } = readActivities(
     "Date;Type;Distance (km);Durée (s);Vitesse (km/h)\n" +

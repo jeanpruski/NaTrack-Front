@@ -31,7 +31,7 @@ Les [conditions de l’API Strava](https://www.strava.com/legal/api_policy) limi
 
 Dans **Ajouter → Renforcement** (« Renfo » sur mobile), saisir la date et la durée totale, repos compris. Le filtre **Renforcement** affiche les durées, le nombre de séances et le classement par temps cumulé. En vue **Tout**, le bouton **Durée** du graphique permet de comparer les quatre sports. Le renforcement contribue au temps total et aux jours actifs. Les moyennes de distance et de vitesse, les kilomètres et le suivi des chaussures conservent leurs sports respectifs.
 
-Strava synchronise les séances de musculation (`WeightTraining`) et les entraînements (`Workout`) en renforcement. La durée écoulée est prioritaire pour ce sport, avec le temps de déplacement en repli. Dans l’historique, **Détails → Actualiser la séance** permet de reprendre les valeurs de Strava.
+Strava synchronise les séances de musculation (`WeightTraining`), les entraînements (`Workout`) et le Pilates (`Pilates`) en renforcement. La durée écoulée est prioritaire pour ce sport, avec le temps de déplacement en repli. Dans l’historique, **Détails → Actualiser la séance** permet de reprendre les valeurs de Strava.
 
 Ouvrir une séance dans le fil, l’historique ou le calendrier. Quand plusieurs séances se trouvent le même jour, choisir celle à afficher. Depuis **Mon bilan**, ouvrir la séance pour afficher le parcours d’une sortie liée à Strava. La connexion Strava doit être active. Les coordonnées sont chargées à la demande, sans enregistrement dans la base. Le fond OpenStreetMap est facultatif. Son activation communique la zone affichée au service de cartographie. Les activités sans GPS gardent leurs statistiques.
 

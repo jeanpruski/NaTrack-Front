@@ -488,7 +488,7 @@ export function Account({ user, profile, logout, run, token, refresh, onVisibili
         <p>
           NaTrack enregistre automatiquement tes séances et les mises à jour signalées par Strava.
           Tu peux consulter ton historique même sans relancer la synchronisation.
-          Les séances « Entraînement » et « Musculation » sont classées en renforcement.
+          Le Pilates, la musculation et les séances « Entraînement » sont classés en renforcement.
         </p>
         {!status ? (
           <p>Vérification…</p>
