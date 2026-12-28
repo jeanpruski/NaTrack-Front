@@ -60,7 +60,7 @@ test("le bilan et la carte cadrent le dernier tracé, le globe et la cible bascu
     expect(bounds().equals(L.latLngBounds(tokyo.points))).toBe(true);
     rerender(map(false));
     expect(bounds().contains(lyon.points[0])).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Voir tous les tracés" }));
+    fireEvent.click(screen.getByText("Voir tous les tracés"));
     expect(bounds().contains(lyon.points[0])).toBe(true);
     expect(bounds().contains(tokyo.points[1])).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Recentrer sur le dernier tracé" }));
@@ -68,6 +68,17 @@ test("le bilan et la carte cadrent le dernier tracé, le globe et la cible bascu
     rerender(map(false, [lyon], false));
     expect(bounds().equals(L.latLngBounds(lyon.points))).toBe(true);
     expect(screen.queryByRole("button", { name: "Voir tous les tracés" })).toBeNull();
+    const clearSelection = jest.fn();
+    rerender(
+      <MapSettings>
+        <TrackMap rows={[lyon]} mode="routes" onClearSelection={clearSelection} />
+      </MapSettings>,
+    );
+    fireEvent.click(screen.getByText("Voir tous les tracés"));
+    expect(clearSelection).toHaveBeenCalledTimes(1);
+    rerender(map(false));
+    expect(bounds().contains(lyon.points[0])).toBe(true);
+    expect(bounds().contains(tokyo.points[1])).toBe(true);
   } finally {
     global.ResizeObserver = observer;
   }

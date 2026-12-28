@@ -19,7 +19,8 @@ import { profilePath, readRoute, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
-import { Ranking } from "./sections/GlobalDashboard";
+import { Ranking, rankingFor } from "./sections/GlobalDashboard";
+import { Scoreboard } from "./sections/Scoreboard";
 import { ProfileStats } from "./sections/Dashboard";
 import { DayActivities } from "./components/ActivityRoute";
 import { History, PersonalHistory } from "./components/History";
@@ -34,11 +35,6 @@ import { NewsArchive } from "./sections/NewsArchive";
 
 const MIN_LOADER_MS = 1500;
 
-const titles = {
-  "/activites": "Activités",
-  "/classement": "Classement",
-  "/events": "Événements",
-};
 const modalTitles = {
   login: "Connexion",
   account: "Mon compte",
@@ -92,6 +88,12 @@ export default function App() {
   const exportRows = canEdit ? rows.filter((s) => !s.from_archive && (own || !s.synced)) : [];
   const stats = useMemo(() => statsFor(rows), [rows]);
   const byTime = mode === "strength" || (rows.length > 0 && !stats.distanceCount);
+  const journal = path === "/activites";
+  const journalStats = useMemo(() => (journal ? statsFor(feed) : null), [journal, feed]);
+  const ranked = useMemo(
+    () => (home || path === "/classement" ? rankingFor(users, rows, byTime) : []),
+    [home, path, users, rows, byTime],
+  );
   const go = useCallback(
     (next, replace = false) => {
       const target = { ...route, ...next };
@@ -267,7 +269,7 @@ export default function App() {
     onRoute: showActivity,
     onEdit: canEdit ? (s) => open("edit", profile, s) : null,
   };
-  const rankingProps = { byTime, rows, users, onProfile: openProfile, user, mode, myRows };
+  const rankingProps = { byTime, rows, users, ranked, onProfile: openProfile, user, mode, myRows };
   const missing = isProfile && !profile && data.ready;
   return (
     <MapSettings key={user?.id || "visitor"}>
@@ -331,8 +333,8 @@ export default function App() {
           </div>
         )}
         <div className="toolbar">
-          {!home && !profile && (
-            <h1>{profile?.name || titles[path] || (missing ? "Profil introuvable" : "Profil")}</h1>
+          {(archive || (isProfile && !profile)) && (
+            <h1>{archive ? "Événements" : missing ? "Profil introuvable" : "Profil"}</h1>
           )}
           {archive ? (
             <select
@@ -379,6 +381,18 @@ export default function App() {
                   Réessayer
                 </button>
               </p>
+            )}
+            {!isProfile && (
+              <Scoreboard
+                path={path}
+                period={period}
+                mode={mode}
+                stats={journal ? journalStats : stats}
+                rows={journal ? feed : rows}
+                byTime={journal ? historyProps.byTime : byTime}
+                ranked={ranked}
+                onProfile={openProfile}
+              />
             )}
             {home && (
               <div className="columns team-columns">

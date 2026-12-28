@@ -100,12 +100,15 @@ export default function TrackMap({
   selection,
   compact = false,
   focusLatest = false,
+  onClearSelection,
   label = "Carte des parcours GPS",
 }) {
   const box = useRef(null),
     instance = useRef(null),
     fit = useRef(null);
   const [streets, setStreets] = useContext(MapPreference);
+  const expandOnReturn = useRef(false);
+  const canExpand = (focusLatest && rows.length > 1) || !!onClearSelection;
   const [error, setError] = useState(false);
   useEffect(() => {
     const map = L.map(box.current, {
@@ -140,7 +143,9 @@ export default function TrackMap({
     const areas = rows.map((row) => L.latLngBounds(row.points));
     const all = L.latLngBounds([]);
     areas.forEach((area) => all.extend(area));
+    let activeBounds;
     const frame = (bounds) => {
+      activeBounds = bounds;
       map.invalidateSize();
       const narrow = map.getSize().x < 770;
       const atlas = focusLatest && !compact;
@@ -151,8 +156,15 @@ export default function TrackMap({
         maxZoom: 17,
       });
     };
-    fit.current = (showAll = false) => frame(focusLatest && !showAll ? areas[0] : all);
-    fit.current();
+    // La liste change de hauteur quand on quitte un parcours isolé. Le
+    // ResizeObserver doit conserver le cadrage demandé par le bouton.
+    fit.current = (showAll) => {
+      if (showAll === undefined && activeBounds) return frame(activeBounds);
+      frame(focusLatest && !showAll ? areas[0] : all);
+    };
+    // Quand un parcours était isolé, attendre le réaffichage des autres avant le cadrage.
+    fit.current(expandOnReturn.current);
+    expandOnReturn.current = false;
     if (!focusLatest || compact || areas.length < 2) return;
 
     // À l’échelle mondiale, un parcours entier peut mesurer moins d’un pixel.
@@ -224,34 +236,46 @@ export default function TrackMap({
       {!compact && (
         <>
           <div className="route-controls">
-            <button type="button" aria-label="Zoom avant" onClick={() => instance.current.zoomIn()}>
+            <button
+              type="button"
+              aria-label="Zoom avant"
+              onClick={() => instance.current.zoomIn(1, { animate: false })}
+            >
               <Plus size={18} />
             </button>
-            <button type="button" aria-label="Zoom arrière" onClick={() => instance.current.zoomOut()}>
+            <button
+              type="button"
+              aria-label="Zoom arrière"
+              onClick={() => instance.current.zoomOut(1, { animate: false })}
+            >
               <Minus size={18} />
             </button>
-            {focusLatest && rows.length > 1 && (
-              <button
-                type="button"
-                aria-label="Voir tous les tracés"
-                title="Voir tous les tracés"
-                onClick={() => fit.current(true)}
-              >
-                <Globe2 size={18} />
-              </button>
-            )}
             <button
               type="button"
               aria-label={focusLatest ? "Recentrer sur le dernier tracé" : "Recentrer"}
               title={focusLatest ? "Recentrer sur le dernier tracé" : "Recentrer"}
-              onClick={() => fit.current()}
+              onClick={() => fit.current(false)}
             >
               <LocateFixed size={18} />
             </button>
           </div>
+          {canExpand && (
+            <button
+              type="button"
+              className="map-overview"
+              onClick={() => {
+                if (!onClearSelection) return fit.current(true);
+                expandOnReturn.current = true;
+                onClearSelection();
+              }}
+            >
+              <Globe2 size={16} /> Voir tous les tracés
+            </button>
+          )}
           <button
             type="button"
             className="tiles-switch"
+            aria-label={streets ? "Masquer les rues" : "Rues · OpenStreetMap"}
             aria-pressed={streets}
             title="Afficher les rues sur les cartes de cette session transmet les zones affichées à OpenStreetMap"
             onClick={() => {
@@ -260,7 +284,7 @@ export default function TrackMap({
             }}
           >
             <Map size={14} />
-            {streets ? "Masquer les rues" : "Rues · OpenStreetMap"}
+            <span>{streets ? "Masquer les rues" : "Rues · OpenStreetMap"}</span>
           </button>
           {error && <small className="tile-error">Fond indisponible</small>}
         </>

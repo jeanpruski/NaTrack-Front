@@ -1,14 +1,15 @@
 import React, { useMemo, useState } from "react";
 import { ArrowRight, ChevronRight, LockKeyhole, Trophy, Search } from "lucide-react";
 import { duration, km, landTypes, plural, sports, statsFor, types } from "../utils/appUtils";
+import { Medal } from "./Scoreboard";
 
 export function rankingFor(
   users,
   rows,
-  byTime = rows.length > 0 && rows.every((r) => r.type === "strength")
+  byTime = rows.length > 0 && rows.every((r) => r.type === "strength"),
 ) {
   const members = new Map(
-    users.map((u) => [u.id, { ...u, count: 0, distance: 0, run: 0, walk: 0, swim: 0, strength: 0 }])
+    users.map((u) => [u.id, { ...u, count: 0, distance: 0, run: 0, walk: 0, swim: 0, strength: 0 }]),
   );
   for (const session of rows) {
     const member = members.get(session.user_id);
@@ -27,11 +28,25 @@ export function rankingFor(
     .map((member, i) => ({ ...member, rank: member[metric] ? i + 1 : null }));
 }
 
-export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, myRows = [] }) {
-  const personal = myRows.some((s) => s.strava_activity_id && !Number(s.summary_public)) ? statsFor(myRows) : null;
+export function Ranking({
+  rows,
+  users,
+  ranked: ranking,
+  onProfile,
+  onMore,
+  user,
+  mode,
+  byTime,
+  myRows = [],
+}) {
+  const personal = myRows.some((s) => s.strava_activity_id && !Number(s.summary_public))
+    ? statsFor(myRows)
+    : null;
   const breakdown = mode === "land" ? landTypes : types;
   const [query, setQuery] = useState("");
-  const ranked = useMemo(() => rankingFor(users, rows, byTime), [users, rows, byTime]);
+  const ranked = useMemo(() => ranking ?? rankingFor(users, rows, byTime), [ranking, users, rows, byTime]);
+  const metric = byTime ? "strength" : "distance";
+  const first = ranked[0]?.[metric] || 1;
   const shown = onMore
     ? ranked
     : ranked.filter((m) => m.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -40,7 +55,7 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
       <div className="panel-head">
         <h2>
           <Trophy />
-          {byTime ? "Classement par durée" : "Classement"}
+          {onMore ? "Classement" : byTime ? "Durée cumulée" : "Distance cumulée"}
         </h2>
         {onMore ? (
           <button className="text-btn" onClick={onMore}>
@@ -66,8 +81,11 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
             <strong>Mon bilan</strong>
             <small>{plural(myRows.length, "séance")} · privé</small>
           </span>
-          <strong>{mode === "strength" || !personal.distanceCount
-            ? duration(personal.seconds, true) : `${km(personal.total)} km`}</strong>
+          <strong>
+            {mode === "strength" || !personal.distanceCount
+              ? duration(personal.seconds, true)
+              : `${km(personal.total)} km`}
+          </strong>
           <ChevronRight className="chev" size={16} />
         </button>
       )}
@@ -75,21 +93,21 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
       {!shown.length && <div className="empty">Aucun athlète trouvé.</div>}
       <div className="ranking-list">
         {shown.map((member) => (
-          <button key={member.id} className="rank" onClick={() => onProfile(member)}
-            data-self={user && member.id === String(user.id) ? "true" : undefined}>
+          <button
+            key={member.id}
+            className="rank"
+            onClick={() => onProfile(member)}
+            data-self={user && member.id === String(user.id) ? "true" : undefined}
+          >
             <span className="place">
-              {member.rank && member.rank <= 3 ? (
-                <img
-                  src={`/na-${["first", "second", "third"][member.rank - 1]}.png`}
-                  alt={`Rang ${member.rank}`}
-                />
-              ) : (
-                <img className="place-generic" src="/na-null.png" alt="" />
-              )}
+              <Medal rank={member.rank} />
             </span>
             <span className="member">
               <strong>{member.name}</strong>
               <small>{plural(member.count, "séance")}</small>
+              <span className="rank-track" aria-hidden="true">
+                <i style={{ width: (member[metric] / first) * 100 + "%" }} />
+              </span>
             </span>
             {!onMore && !byTime && (mode === "all" || mode === "land") && (
               <span className={mode === "land" ? "rank-split land" : "rank-split"}>

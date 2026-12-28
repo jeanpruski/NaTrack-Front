@@ -7,6 +7,7 @@ import App from './App';
 import './team.css';
 import './atlas/atlas.css';
 import "./atlas/detail.css";
+import "./sections/scoreboard.css";
 import reportWebVitals from './reportWebVitals';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

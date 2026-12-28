@@ -254,7 +254,12 @@ export function Atlas({ gps, onOpen, period, focus }) {
       <div className="atlas-globe">
         {shown.length ? (
           <>
-            <MapView rows={shown} mode={mode} focusLatest={!selected} />
+            <MapView
+              rows={shown}
+              mode={mode}
+              focusLatest={!selected}
+              onClearSelection={selected && routes.length > 1 ? () => setId(null) : undefined}
+            />
             {mode === "heat" && (
               <div className="heat-key">
                 Fréquence de passage
