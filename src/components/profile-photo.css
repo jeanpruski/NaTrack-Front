@@ -1,0 +1,213 @@
+.profile-photo {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: zoom-in;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.profile-photo:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.profile-photo img,
+.ranking .place .profile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.header-actions .profile-photo + .account {
+  margin-left: 0;
+  width: 34px;
+}
+.header-actions .profile-photo + .account .gps-count {
+  right: -3px;
+}
+.photo-viewer {
+  width: min(520px, 100dvh - var(--safe-top) - var(--safe-bottom) - 96px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 28px);
+  padding: 0;
+  background: var(--deep);
+  color: white;
+  border-radius: 10px;
+}
+.photo-viewer::backdrop {
+  background: #01131ee0;
+  backdrop-filter: blur(8px);
+}
+.photo-viewer > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 18px;
+}
+.photo-viewer strong {
+  overflow-wrap: anywhere;
+}
+.photo-viewer .icon-btn {
+  color: white;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.photo-viewer img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.sport-portrait,
+.rank,
+.rank .place {
+  position: relative;
+}
+.sport-portrait {
+  flex: none;
+}
+.sport-portrait .profile-photo {
+  width: 42px;
+  height: 42px;
+}
+:is(.feed, .journal) .profile-photo + .sport-icon {
+  position: absolute;
+  z-index: 3;
+  right: -4px;
+  bottom: -4px;
+  pointer-events: none;
+  transform: none;
+  width: 21px;
+  height: 21px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+:is(.feed, .journal) .profile-photo + .sport-icon svg {
+  width: 13px;
+  height: 13px;
+  transform: none;
+}
+.rank .place .profile-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.rank .profile-photo + .place-generic {
+  display: none;
+}
+.ranking .place .profile-photo + img:not(.place-generic),
+.podium-symbol .profile-photo + img {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  right: -5px;
+  bottom: -3px;
+  width: 58%;
+  filter: drop-shadow(0 1px 2px #031e2e75);
+}
+.podium-symbol .profile-photo {
+  width: clamp(50px, 5vw, 71px);
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 2px #ffffff5c;
+}
+.podium .place-1 .profile-photo {
+  box-shadow: 0 0 0 2px var(--lime);
+}
+.podium-symbol .profile-photo + img {
+  width: 56%;
+  bottom: 0;
+  right: -12%;
+}
+.open-ranked-profile,
+.podium-profile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.analysis-copy .profile-photo + .marks {
+  display: none;
+}
+.analysis-copy .eyebrow:has(.profile-photo) {
+  min-width: 0;
+  gap: 12px;
+  max-width: 100%;
+}
+.analysis-copy .profile-photo {
+  width: 42px;
+  height: 42px;
+}
+.activity-actions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 6px;
+}
+.activity-actions .text-btn {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 12px;
+  min-height: 38px;
+  gap: 7px;
+}
+.activity-actions .text-btn:hover {
+  background: var(--hover);
+}
+.activity-actions .text-btn.danger {
+  color: var(--danger);
+}
+@media (max-width: 1020px) {
+  .sport-portrait .profile-photo {
+    width: 35px;
+    height: 35px;
+  }
+  .sport-portrait:has(.profile-photo) {
+    margin-right: 3px;
+  }
+}
+@media (max-width: 780px) {
+  .podium-symbol .profile-photo {
+    width: 42px;
+  }
+  .podium-symbol:has(.profile-photo) {
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 570px) {
+  .activity-actions {
+    gap: 3px;
+  }
+  .activity-actions .text-btn {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-color: transparent;
+  }
+  .activity-actions .text-btn span {
+    display: none;
+  }
+  .header-actions .profile-photo {
+    width: 32px;
+    height: 32px;
+    margin-inline: 4px 0;
+  }
+  .header-actions .profile-photo + .account {
+    width: 31px;
+  }
+  .sport-portrait .profile-photo {
+    width: 32px;
+    height: 32px;
+  }
+  :is(.feed, .journal) .profile-photo + .sport-icon {
+    width: 19px;
+    height: 19px;
+  }
+  .podium-symbol .profile-photo {
+    width: 38px;
+  }
+}

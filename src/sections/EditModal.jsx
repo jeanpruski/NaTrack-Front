@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, FileUp, Trash2, X } from "lucide-react";
+import { Check, FileUp, Pencil, Trash2, X } from "lucide-react";
 import { TeamRouteInput } from "../components/TeamRouteInput";
 import { SportSwitch } from "../components/Sport";
 import { dateKey, distanceLabel, duration, plural, speed, sports, secondsFromSpeed } from "../utils/appUtils";
+import dayjs from "dayjs";
 import { readActivities } from "../utils/parseCSV";
 
-export function Modal({ title, onClose, children, className }) {
+export function Modal({ title, onClose, children, className, onEdit, onDelete }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +42,16 @@ export function Modal({ title, onClose, children, className }) {
       <div className="dialog-content">
         <div className="panel-head">
           <h2 id="modal-heading">{title}</h2>
+          {onEdit && onDelete && (
+            <div className="activity-actions">
+              <button type="button" className="text-btn" disabled={busy} onClick={onEdit} aria-label="Modifier la séance">
+                <Pencil size={17} /> <span>Modifier</span>
+              </button>
+              <button type="button" className="text-btn danger" disabled={busy} onClick={onDelete} aria-label="Supprimer la séance">
+                <Trash2 size={17} /> <span>Supprimer</span>
+              </button>
+            </div>
+          )}
           <button className="icon-btn" disabled={busy} onClick={onClose} aria-label="Fermer">
             <X size={20} />
           </button>
@@ -79,6 +90,33 @@ export function Login({ run, login }) {
   );
 }
 
+function SyncWarning() {
+  return (
+    <p>
+      Cette action concerne uniquement NaTrack. Une prochaine synchronisation peut rétablir les
+      données de Strava ou réimporter une séance supprimée.
+    </p>
+  );
+}
+
+export function DeleteSession({ target, session, run, remove, cancel }) {
+  return (
+    <div className="form">
+      <strong>{target.name} · {sports[session.type].label} · {dayjs(session.date).format("D MMMM YYYY")}</strong>
+      <p>
+        {session.type !== "strength" && <>{distanceLabel(session.distance)} · </>}
+        {duration(session.duration_s)}
+      </p>
+      <p>Supprimer cette séance de NaTrack et la retirer du bilan et du classement ?</p>
+      {session.synced && <SyncWarning />}
+      <button type="button" className="btn" onClick={cancel}>Annuler</button>
+      <button type="button" className="btn danger" onClick={() => run(remove)}>
+        <Trash2 size={16} /> Confirmer la suppression
+      </button>
+    </div>
+  );
+}
+
 export function SessionForm({ run, session, mode, target, save, remove }) {
   const [type, setType] = useState(
     session?.type || (sports[mode] ? mode : target.preferred_sport || "run")
@@ -92,6 +130,7 @@ export function SessionForm({ run, session, mode, target, save, remove }) {
   const [hours, setHours] = useState(session?.duration_s ? Math.floor(session.duration_s / 3600) : "");
   const [mins, setMins] = useState(session?.duration_s ? Math.floor(session.duration_s / 60) % 60 : "");
   const [secs, setSecs] = useState(session?.duration_s ? session.duration_s % 60 : "");
+  const linked = session?.synced || !!session?.strava_activity_id;
   const strength = type === "strength";
   const meters = Number(distance.replace(",", ".")) * (unit === "km" ? 1000 : 1);
   const [inputSpeed, setInputSpeed] = useState("");
@@ -130,18 +169,15 @@ export function SessionForm({ run, session, mode, target, save, remove }) {
     >
       <p>
         {target.name} ·{" "}
-        {session?.strava_activity_id
-          ? Number(session.summary_public) ? "Séance synchronisée · résumé public" : "Séance Strava privée"
+        {linked
+          ? session.strava_activity_id && !Number(session.summary_public)
+            ? "Séance Strava privée"
+            : "Séance synchronisée · résumé public"
           : target.tracker_active === false
             ? "Séance privée"
             : "Séance publique"}
       </p>
-      {session?.strava_activity_id && (
-        <p>
-          La prochaine synchronisation de cette séance reprendra les données de Strava. Pour une correction
-          durable, modifie-la dans Strava.
-        </p>
-      )}
+      {linked && <SyncWarning />}
       <SportSwitch
         mode={type}
         all={false}
@@ -238,7 +274,7 @@ export function SessionForm({ run, session, mode, target, save, remove }) {
           )}
         </p>
       )}
-      {!strength && !session?.strava_activity_id && target.tracker_active !== false && (
+      {!strength && !linked && target.tracker_active !== false && (
         <TeamRouteInput existing={!!Number(session?.has_route)} points={points} setPoints={setPoints} run={run} />
       )}
       {strength && !!Number(session?.has_route) && <p>Le passage en renforcement retirera le parcours partagé.</p>}

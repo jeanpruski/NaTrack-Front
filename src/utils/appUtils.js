@@ -79,6 +79,12 @@ export function secondsFromSpeed(meters, kmh) {
   return seconds > 0 && seconds <= 4294967295 ? seconds : null;
 }
 
+export function canChangeSession(user, session) {
+  if (!user?.id || !session?.user_id || session.from_archive) return false;
+  return String(user.id) === String(session.user_id) ||
+    (user.role === "admin" && !!user.tracker_active && user.can_manage_sessions === true);
+}
+
 export const normalizeSession = (s) => {
   const type = normType(s.type);
   return {

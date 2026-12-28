@@ -19,8 +19,8 @@ import { RoutePermissions, RouteRequest } from "./components/RouteAccess";
 import { useAppData } from "./hooks/useAppData";
 import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
-import { API_BASE, apiGet, apiJson } from "./utils/api";
-import { currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
+import { apiGet, apiJson } from "./utils/api";
+import { canChangeSession, currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
 import { profilePath, readRoute, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
@@ -31,8 +31,9 @@ import { ProfileStats } from "./sections/Dashboard";
 import { DayActivities } from "./components/ActivityRoute";
 import { History, PersonalHistory } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
+import { ProfilePhoto } from "./components/ProfilePhoto";
 import { Account } from "./sections/Account";
-import { ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
+import { DeleteSession, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
 import { MemberAccount, StravaInvite } from "./sections/MemberAccount";
 import { Bilan, Progression } from "./atlas/Bilan";
 import { TravelCalendar, Atlas } from "./atlas/Explorer";
@@ -50,6 +51,7 @@ const modalTitles = {
   stravaInvite: "Connexion à Strava",
   add: "Ajouter une séance",
   edit: "Modifier la séance",
+  delete: "Supprimer la séance",
   import: "Importer un CSV",
   route: "Détails de la séance",
 };
@@ -77,11 +79,6 @@ export default function App() {
   const refresh = () => setRevision((n) => n + 1);
   const data = useAppData({ user, token, route, revision });
   const { users, sessions, loading, error, refreshing, profile, own } = data;
-  const portrait = own
-    ? user.avatar
-    : profile?.avatar_version
-      ? API_BASE + "/users/" + encodeURIComponent(profile.id) + "/avatar/" + encodeURIComponent(profile.avatar_version)
-      : null;
   const access = useRouteAccess(user, token, revision);
   const reviews = useImportReviews(user, token, revision);
   const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
@@ -282,9 +279,17 @@ export default function App() {
   const overview = profile && view !== "calendrier" && (view !== "carte" || !mapAvailable);
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
+  const editableRoute = viewingRoute && canChangeSession(user, routeSession) &&
+    String(routeSession.user_id) === String(modal.target.id);
+  const remove = async () => {
+    await apiJson("DELETE", `${base}/${encodeURIComponent(modal.session.id)}`, null, token);
+    setModal(null);
+    setNotice("Séance supprimée");
+    refresh();
+  };
   const save = async (values) => {
     const edit = modal.kind === "edit";
-    await apiJson(edit ? "PUT" : "POST", edit ? `${base}/${modal.session.id}` : base, values, token);
+    await apiJson(edit ? "PUT" : "POST", edit ? `${base}/${encodeURIComponent(modal.session.id)}` : base, values, token);
     const outside = period.from && (values.date < period.from || values.date > period.to);
     go(
       {
@@ -376,9 +381,7 @@ export default function App() {
             {profile && (
               <>
                 <h1>
-                  {portrait && (
-                    <img key={portrait} src={portrait} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />
-                  )}
+                  <ProfilePhoto member={profile} viewer={user} />
                   {profile.name}
                 </h1>
                 <div className="profile-tabs">
@@ -483,6 +486,7 @@ export default function App() {
                 rows={journal ? feed : rows}
                 byTime={journal ? historyProps.byTime : byTime}
                 ranked={ranked}
+                user={user}
                 onProfile={openProfile}
               />
             )}
@@ -570,6 +574,8 @@ export default function App() {
                 ? "Compte · " + modal.target.name
                 : modalTitles[modal.kind]
           }
+          onEdit={editableRoute ? () => open("edit", modal.target, routeSession) : null}
+          onDelete={editableRoute ? () => open("delete", modal.target, routeSession) : null}
           onClose={() => setModal(null)}
         >
           {(run) => {
@@ -587,9 +593,6 @@ export default function App() {
               );
             if (modal.kind === "route") {
               if (!routeSession || (routeSession.strava_activity_id && !modalOwner)) return null;
-              const editable =
-                !routeSession.from_archive &&
-                (modalOwner || (user?.role === "admin" && !routeSession.synced));
               return (
                 <ActivityRoute
                   key={routeSession.id}
@@ -608,7 +611,7 @@ export default function App() {
                   token={user?.tracker_active === false && !routeSession.strava_activity_id ? "" : token}
                   run={run}
                   onProfile={profile ? null : () => openProfile(modal.target)}
-                  onEdit={editable ? () => open("edit", modal.target, routeSession) : null}
+                  viewer={user}
                   onSynced={(result) => {
                     setModal(null);
                     refresh();
@@ -697,18 +700,24 @@ export default function App() {
                   canShare={modalOwner && user.tracker_active !== false && !user.publish_synced_stats}
                 />
               );
+            if (["delete", "edit"].includes(modal.kind) && !canChangeSession(user, modal.session))
+              return <p role="alert">Cette séance ne peut plus être modifiée.</p>;
+            if (modal.kind === "delete")
+              return (
+                <DeleteSession
+                  {...modal}
+                  run={run}
+                  remove={remove}
+                  cancel={() => open("route", modal.target, modal.session)}
+                />
+              );
             return (
               <SessionForm
                 {...modal}
                 mode={mode}
                 run={run}
                 save={save}
-                remove={async () => {
-                  await apiJson("DELETE", `${base}/${modal.session.id}`, null, token);
-                  setModal(null);
-                  setNotice("Séance supprimée");
-                  refresh();
-                }}
+                remove={remove}
               />
             );
           }}

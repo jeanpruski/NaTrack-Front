@@ -95,7 +95,8 @@
   width: 100%;
   text-align: center;
 }
-.podium button {
+.podium-member {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -104,18 +105,23 @@
   min-width: 0;
   padding: 8px 12px;
 }
-.podium button + button {
+.podium-member + .podium-member {
   border-left: 1px solid #ffffff3b;
 }
-.podium img {
+.podium-symbol {
+  flex: none;
+  position: relative;
+}
+.podium-symbol > img {
   width: clamp(54px, 5.2vw, 85px);
   flex: none;
   transition: transform 0.2s ease-out;
 }
-.podium button:hover img {
+.podium-member:hover .podium-symbol > img {
   transform: translateY(-3px) rotate(-5deg);
 }
-.podium span {
+.podium-profile {
+  text-align: inherit;
   display: grid;
   min-width: 0;
   gap: 6px;
@@ -487,11 +493,11 @@
     min-width: 94px;
     font-size: 25px;
   }
-  .podium button {
+  .podium-member {
     gap: 9px;
     padding-inline: 8px;
   }
-  .podium img {
+  .podium-symbol > img {
     width: 50px;
   }
   .podium b {
@@ -584,18 +590,18 @@
   .score-stats dt {
     font-size: 11px;
   }
-  .podium button {
+  .podium-member {
     flex-direction: column;
     justify-content: flex-start;
     text-align: center;
     padding: 0 3px;
     gap: 4px;
   }
-  .podium span {
+  .podium-profile {
     max-width: 100%;
     gap: 3px;
   }
-  .podium img {
+  .podium-symbol > img {
     width: 48px;
   }
   .team-columns {
@@ -692,7 +698,7 @@
   .podium b {
     font-size: 11px;
   }
-  .podium img {
+  .podium-symbol > img {
     width: 42px;
   }
   .panel.journal .search input,

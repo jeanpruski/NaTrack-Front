@@ -1,4 +1,5 @@
 import React from "react";
+import { ProfilePhoto } from "../components/ProfilePhoto";
 import { duration, number, plural, sports, km } from "../utils/appUtils";
 
 // Les anneaux reprennent le mouvement du logo, sans utiliser de coordonnées GPS.
@@ -71,7 +72,7 @@ export function Medal({ rank }) {
   );
 }
 
-export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, onProfile }) {
+export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, user, onProfile }) {
   const ranking = path === "/classement";
   const leaders = ranking ? ranked.filter((m) => m.rank && m.rank <= 3) : [];
   const sport = sports[mode]?.label || (mode === "land" ? "Terrestre" : "Tous les sports");
@@ -90,7 +91,9 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, on
     >
       <Lanes />
       {ranking ? (
-        <h1 className="sr-only">Classement · {sport} · {period.label}</h1>
+        <h1 className="sr-only">
+          Classement · {sport} · {period.label}
+        </h1>
       ) : (
         <div className="score-title">
           <div className="eyebrow">
@@ -103,13 +106,21 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, on
       {ranking ? (
         <div className="podium">
           {leaders.map((m) => (
-            <button key={m.id} onClick={() => onProfile(m)} className={"place-" + m.rank}>
-              <Medal rank={m.rank} />
-              <span>
+            <div key={m.id} className={"podium-member place-" + m.rank}>
+              <div className="podium-symbol">
+                <ProfilePhoto member={m} viewer={user} />
+                <Medal rank={m.rank} />
+              </div>
+              <button
+                type="button"
+                className="podium-profile"
+                onClick={() => onProfile(m)}
+                aria-label={`Rang ${m.rank} · ${m.name} · ${byTime ? duration(m.strength, true) : km(m.distance) + " km"}`}
+              >
                 <strong>{m.name}</strong>
                 <b>{byTime ? duration(m.strength, true) : km(m.distance) + " km"}</b>
-              </span>
-            </button>
+              </button>
+            </div>
           ))}
           {!leaders.length && <span>Aucun résultat sur cette période</span>}
         </div>

@@ -8,9 +8,11 @@ import {
   Moon,
   Plus,
   RefreshCw,
+  Settings,
   Sun,
   Trophy,
 } from "lucide-react";
+import { ProfilePhoto } from "../components/ProfilePhoto";
 import { SportSwitch } from "../components/Sport";
 import { profilePath } from "../utils/routing";
 import { getPeriod } from "../utils/appUtils";
@@ -86,7 +88,9 @@ export function AppHeader({
               <span>Ajouter</span>
             </button>
           )}
+          {user?.avatar && <ProfilePhoto member={user} viewer={user} />}
           <button
+            title={user ? "Mon compte" : "Connexion"}
             className={user ? "account" : "btn primary"}
             onClick={onAccount}
             aria-label={user ? "Mon compte" : "Connexion"}
@@ -95,7 +99,7 @@ export function AppHeader({
             {user ? (
               <>
                 {user.avatar ? (
-                  <img src={user.avatar} alt="" className="account-photo" />
+                  <Settings size={19} />
                 ) : (
                   <span className="avatar">{Array.from(user.name)[0]}</span>
                 )}
@@ -109,7 +113,7 @@ export function AppHeader({
                     {gpsCount}
                   </span>
                 )}
-                <ChevronDown size={15} />
+                {!user.avatar && <ChevronDown size={15} />}
               </>
             ) : (
               <>

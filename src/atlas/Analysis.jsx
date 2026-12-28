@@ -6,9 +6,9 @@ import {
   ChevronRight,
   ExternalLink,
   MapPinOff,
-  Pencil,
   RefreshCw,
 } from "lucide-react";
+import { ProfilePhoto } from "../components/ProfilePhoto";
 import { RouteRequest } from "../components/RouteAccess";
 import { apiGet, apiJson } from "../utils/api";
 import { routePoints } from "../utils/routePoints";
@@ -327,7 +327,7 @@ export function ActivityRoute({
   member,
   run,
   onSynced,
-  onEdit,
+  viewer,
   onProfile,
   gps,
   onMap,
@@ -394,6 +394,7 @@ export function ActivityRoute({
       <div className={"analysis-top" + (strength ? " strength-only" : "")}>
         <div className="analysis-copy">
           <div className="eyebrow">
+            <ProfilePhoto member={member} viewer={viewer} />
             <i className="marks" />
             {member.name}　/　{sports[session.type].label}　/　{dayjs(session.date).format("D MMMM YYYY")}{" "}
             {session.start_datetime?.slice(11, 16)}
@@ -520,11 +521,6 @@ export function ActivityRoute({
         {onProfile && (
           <button className="text-btn" onClick={onProfile}>
             Profil de {member.name} <ChevronRight size={15} />
-          </button>
-        )}
-        {onEdit && (
-          <button className="btn" onClick={onEdit}>
-            <Pencil size={15} /> Modifier la séance
           </button>
         )}
       </div>

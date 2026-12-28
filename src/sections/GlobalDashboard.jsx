@@ -2,6 +2,7 @@ import { usePageState } from "../hooks/usePageState";
 import React, { useMemo } from "react";
 import { ArrowRight, ChevronRight, LockKeyhole, Trophy, Search } from "lucide-react";
 import { duration, km, landTypes, plural, sports, statsFor, types } from "../utils/appUtils";
+import { ProfilePhoto } from "../components/ProfilePhoto";
 import { Medal } from "./Scoreboard";
 
 export function rankingFor(
@@ -94,13 +95,15 @@ export function Ranking({
       {!shown.length && <div className="empty">Aucun athlète trouvé.</div>}
       <div className="ranking-list">
         {shown.map((member) => (
-          <button
+          <div
             key={member.id}
             className="rank"
-            onClick={() => onProfile(member)}
             data-self={user && member.id === String(user.id) ? "true" : undefined}
           >
+            <button type="button" className="open-ranked-profile" aria-label={"Bilan de " + member.name}
+              onClick={() => onProfile(member)} />
             <span className="place">
+              <ProfilePhoto member={member} viewer={user} />
               <Medal rank={member.rank} />
             </span>
             <span className="member">
@@ -131,7 +134,7 @@ export function Ranking({
               )}
             </strong>
             <ChevronRight className="chev" size={16} />
-          </button>
+          </div>
         ))}
       </div>
     </section>

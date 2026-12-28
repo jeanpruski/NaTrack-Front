@@ -153,16 +153,7 @@ dialog.member-dialog {
   outline: 2px solid #20d1a7;
   overflow: hidden;
 }
-.account-photo,
-.profile-bar h1 img,
-.settings-portrait img {
-  border-radius: 50%;
-  object-fit: cover;
-  width: 36px;
-  height: 36px;
-  flex: none;
-}
-.settings-portrait img {
+.settings-portrait .profile-photo {
   width: 100%;
   height: 100%;
 }

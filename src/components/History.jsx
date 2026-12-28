@@ -11,7 +11,8 @@ import {
   Route,
   Search,
 } from "lucide-react";
-import { distanceLabel, duration, plural, speed, sports } from "../utils/appUtils";
+import { canChangeSession, distanceLabel, duration, plural, speed, sports } from "../utils/appUtils";
+import { ProfilePhoto } from "./ProfilePhoto";
 import { LikeButton } from "./LikeButton";
 import { SportIcon } from "./Sport";
 
@@ -130,8 +131,11 @@ function HistoryList({
                     aria-label={`Détails · ${member?.name || s.user_name} · ${sports[s.type].label} · ${dayjs(s.date).format("D MMMM YYYY")}${privateSession ? " · Privé" : ""}`}
                   />
                   <div className="log-main">
-                    <span className={`sport-icon ${s.type}`}>
-                      <SportIcon type={s.type} size={23} />
+                    <span className="sport-portrait">
+                      {!profile && <ProfilePhoto member={member} viewer={user} />}
+                      <span className={`sport-icon ${s.type}`}>
+                        <SportIcon type={s.type} size={23} />
+                      </span>
                     </span>
                     <div>
                       {profile ? (
@@ -196,7 +200,7 @@ function HistoryList({
                     {(s.strava_activity_id || !!Number(s.has_route)) && !strength && (
                       <Route size={16} className="route-hint" aria-label="Parcours GPS" />
                     )}
-                    {onEdit && !s.from_archive && (!s.synced || mine) && (
+                    {onEdit && canChangeSession(user, s) && (
                       <button
                         className="icon-btn"
                         title="Modifier la séance"

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Camera, Check, Footprints } from "lucide-react";
 import { apiGet, apiJson } from "../utils/api";
 import { dateKey, km, sports } from "../utils/appUtils";
+import { ProfilePhoto } from "../components/ProfilePhoto";
 import { profilePhoto } from "../utils/profilePhoto";
 
 function useSave({ token, onSaved, run }, section) {
@@ -82,8 +83,12 @@ export function ProfileForm(props) {
       }}
     >
       <div className="settings-identity">
-        <div className="settings-portrait" aria-hidden="true">
-          {photo ? <img src={photo} alt="" /> : Array.from(name.trim() || user.name)[0]}
+        <div className="settings-portrait">
+          {photo ? (
+            <ProfilePhoto member={user} viewer={user} preview={photo} />
+          ) : (
+            <span aria-hidden="true">{Array.from(name.trim() || user.name)[0]}</span>
+          )}
         </div>
         <div>
           <strong>{user.email}</strong>
@@ -124,8 +129,8 @@ export function ProfileForm(props) {
       </div>
       {photo && user.tracker_active && (
         <label className="check">
-          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Afficher ma
-          photo sur mon bilan public, même sans connexion
+          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+          Afficher ma photo sur mon bilan, mes activités et le classement, même sans connexion
         </label>
       )}
       <div className="settings-fields">
