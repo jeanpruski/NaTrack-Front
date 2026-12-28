@@ -176,7 +176,23 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
-    if (minimumElapsed && !starting) document.getElementById("page-loader")?.remove();
+    if (!minimumElapsed || starting) return;
+    const loader = document.getElementById("page-loader");
+    if (!loader || loader.classList.contains("is-leaving")) return;
+    const logo = loader.querySelector(".loader-logo img");
+    if (!logo || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      loader.remove();
+      return;
+    }
+
+    loader.setAttribute("aria-hidden", "true");
+    loader.classList.add("is-leaving");
+    // Retirer aussi le voile si le navigateur interrompt l’animation.
+    const fallback = setTimeout(() => loader.remove(), 850);
+    logo.addEventListener("animationend", () => {
+      clearTimeout(fallback);
+      loader.remove();
+    }, { once: true });
   }, [minimumElapsed, starting]);
 
   useEffect(() => {
