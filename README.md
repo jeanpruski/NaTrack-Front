@@ -13,7 +13,7 @@ L’API est dans le dépôt voisin `natrack-back`. Les deux dépôts se déploie
 3. Exécuter `migrate-walk.sql` sur la base actuelle. Le script ajoute `walk` à l’ENUM éventuel et `duration_s` nullable, sans supprimer les anciennes tables ou sessions.
 4. Exécuter ensuite `migrate-strava.sql` sur la même base pour les titres et les notifications en attente, puis `migrate-strength.sql` pour le type `strength`. Exécuter `migrate-team.sql`, `migrate-team-route.sql`, `migrate-team-csv.sql` puis `migrate-sync-visibility.sql` pour les préférences et les partages de l’équipe.
 5. Lancer `npm run team` dans le dossier de l’API. Au premier passage, vérifier les huit membres, les quatre profils hors classement et les 127 courses d’Antoinette à reclasser. Puis lancer `npm run team -- --apply`. La commande refait une sauvegarde avant de modifier la base. Les sept nages d’Antoinette et de Camille restent en natation.
-6. Déployer l’API avec `sessions.js`, `strava-activities.js`, `route-analysis.js` et les deux scripts de tâches planifiées désactivés.
+6. Appliquer `migrate-account.sql` dans la base NaTrack. Déployer l’API avec `account.js`, `sessions.js`, `strava-activities.js`, `route-analysis.js` et les deux scripts de tâches planifiées désactivés.
 7. Vérifier `/api/health` puis déployer le front. Le workflow de la branche `master` publie le build React.
 8. Vérifier la connexion d’un compte, la saisie manuelle et un import sur le profil du propriétaire. La [fiche Strava](docs/strava/DEVELOPER_PROGRAM_SUBMISSION.md) décrit les flux.
 
@@ -31,9 +31,17 @@ Après connexion, les lignes du membre sont surlignées dans le fil et le classe
 
 L’historique personnel est replié à l’ouverture du bilan. Cliquer sur **Historique** en bas de page pour consulter les séances. Sur les autres profils, la liste reste ouverte.
 
-Les séances manuelles des huit membres de l’équipe sont publiques. Les autres comptes conservent leur historique privé. Le formulaire propose par défaut la marche à Antoinette et la course à Camille. Une fois connecté, utiliser le bouton **Ajouter** pour saisir une séance, ou l’avatar puis **Voir mon profil** pour consulter et modifier son historique. Les administrateurs peuvent également gérer les séances manuelles d’un autre sportif sur son profil.
+### Mon compte
 
-Dans **Mon compte**, connecter Strava pour les nouvelles séances ou lancer une récupération des 30 derniers jours, limitée aux 200 dernières activités. Les randonnées sont comptées comme marches. Le réglage **Mon compte → Rendre publiques mes séances synchronisées** s’applique à tout l’historique lié et aux nouvelles séances, y compris « Moi uniquement ». Il est désactivé par défaut pour les nouveaux comptes. Les six membres déjà liés ont donné leur accord selon l’administrateur. Une fois le partage activé, même sans connexion, le fil, les profils et le classement utilisent le prénom, le jour, le sport, la distance et la durée. Le titre, les horaires et l’identifiant externe restent réservés au propriétaire. L’accès aux tracés demande un accord distinct. Décocher la case retire les résumés publics au prochain chargement, sans effacer les séances.
+Ouvrir son avatar en haut de page. **Profil** permet de modifier le nom affiché et le sport par défaut. Le lien du bilan reste stable. La photo est recadrée et réduite sur l’appareil avant enregistrement. Chaque nouvelle photo est privée par défaut. Cocher la case de partage puis enregistrer pour l’afficher sur le bilan public. **Sécurité** demande le mot de passe actuel et déconnecte les autres appareils après modification.
+
+**Chaussures** suit une paire active. Indiquer son modèle, la date de début, un objectif en kilomètres et, si nécessaire, les kilomètres déjà parcourus avant cette date. Le compteur ajoute toutes les courses depuis la date incluse, indépendamment de la période sélectionnée. Le bilan public ne compte que les courses visibles et le kilométrage initial. Remplacer ou retirer la paire conserve les séances.
+
+### Activités et droits
+
+Les séances manuelles des huit membres de l’équipe sont publiques. Les autres comptes conservent leur historique privé. Le formulaire propose par défaut la marche à Antoinette et la course à Camille. Une fois connecté, utiliser le bouton **Ajouter** pour saisir une séance, ou l’avatar puis **Voir mon bilan** pour consulter et modifier son historique. Les administrateurs peuvent également gérer les séances manuelles d’un autre sportif sur son profil.
+
+Dans **Mon compte → Strava**, connecter Strava pour les nouvelles séances ou lancer une récupération des 30 derniers jours, limitée aux 200 dernières activités. Les randonnées sont comptées comme marches. Le réglage **Mon compte → Partages → Rendre publiques mes séances synchronisées** s’applique à tout l’historique lié et aux nouvelles séances, y compris « Moi uniquement ». Il est désactivé par défaut pour les nouveaux comptes. Les six membres déjà liés ont donné leur accord selon l’administrateur. Une fois le partage activé, même sans connexion, le fil, les profils et le classement utilisent le prénom, le jour, le sport, la distance et la durée. Le titre, les horaires et l’identifiant externe restent réservés au propriétaire. L’accès aux tracés demande un accord distinct. Décocher la case retire les résumés publics au prochain chargement, sans effacer les séances.
 
 ### Gérer la liaison Strava d’un profil
 
@@ -43,7 +51,7 @@ En cas d’absence de liaison ou d’autorisation révoquée, utiliser **Copier 
 
 ### Demander les tracés d’un membre
 
-Une fois connecté, choisir **Demander ses tracés** sur le profil d’un membre lié à Strava ou sur une de ses séances synchronisées. La personne reçoit une pastille sur son compte. Dans **Mon compte → Partage des tracés GPS**, elle peut accepter, refuser ou retirer l’accès. Le demandeur peut annuler sa demande. L’autorisation est individuelle et à sens unique. Les changements sont vérifiés après chaque action, au retour dans l’onglet et toutes les minutes.
+Une fois connecté, choisir **Demander ses tracés** sur le profil d’un membre lié à Strava ou sur une de ses séances synchronisées. La personne reçoit une pastille sur son compte. Dans **Mon compte → Partages → Partage des tracés GPS**, elle peut accepter, refuser ou retirer l’accès. Le demandeur peut annuler sa demande. L’autorisation est individuelle et à sens unique. Les changements sont vérifiés après chaque action, au retour dans l’onglet et toutes les minutes.
 
 Le membre autorisé peut voir le tracé simplifié des séances synchronisées passées et futures dont le résumé est publié, dans le bilan, le calendrier, la carte et les fiches. Les séances « Moi uniquement » et les visibilités inconnues sont exclues. Les [zones masquées sur Strava](https://support.strava.com/en-us/articles/15402012-how-do-i-edit-my-map-visibility-on-strava) ne sont pas automatiquement masquées sur NaTrack. Toute autorisation nécessite un choix du propriétaire, même pour l’administrateur. Pour le périmètre d’accès et la capacité déclarée de l’application, voir les [conditions Strava, articles 5.13 et 6](https://www.strava.com/legal/api_policy).
 
@@ -69,7 +77,7 @@ Une notification Strava fournit l’identifiant de la sortie. L’API NaTrack r�
 
 Pour retrouver des durées ou des sorties manquantes, choisir **Mon compte → Strava → Compléter une année depuis Strava**. Cette action ponctuelle complète uniquement les durées manquantes des séances liées de même date et sport. Elle ajoute les séances absentes et conserve les distances des séances déjà liées. Les saisies manuelles suivent les règles de rapprochement ci-dessous. Aucune séance n’est supprimée. La synchronisation des 30 derniers jours et l’actualisation d’une activité restent disponibles pour reprendre les corrections de Strava.
 
-Dans **Mon compte → Importer**, choisir le fichier `activities.csv` extrait de l’archive Strava. Vérifier l’aperçu en particulier pour les distances. NaTrack reconnaît les en-têtes français et anglais. Si « Distance » apparaît deux fois, la seconde valeur est en mètres. Une colonne « Distance » unique dans l’archive Strava est interprétée en kilomètres par défaut. Le sélecteur d’unité permet de corriger cette valeur avant l’import. Les autres sports et les lignes invalides sont comptés séparément des séances retenues.
+Dans **Mon compte → Données → Importer**, choisir le fichier `activities.csv` extrait de l’archive Strava. Vérifier l’aperçu en particulier pour les distances. NaTrack reconnaît les en-têtes français et anglais. Si « Distance » apparaît deux fois, la seconde valeur est en mètres. Une colonne « Distance » unique dans l’archive Strava est interprétée en kilomètres par défaut. Le sélecteur d’unité permet de corriger cette valeur avant l’import. Les autres sports et les lignes invalides sont comptés séparément des séances retenues.
 
 - Pendant un import CSV, un identifiant Strava connu complète la durée si elle manque. Les autres données déjà saisies sont conservées.
 - Pour un fichier avec identifiants Strava, cocher **Associer automatiquement** pour rapprocher les correspondances uniques. Sans cette option, NaTrack demande une décision pour chaque rapprochement avec une saisie manuelle.

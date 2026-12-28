@@ -1,0 +1,373 @@
+dialog.account-dialog {
+  width: 840px;
+  --dialog-pad: 28px;
+}
+dialog.member-dialog {
+  width: 620px;
+}
+:is(.account-dialog, .member-dialog) .dialog-content > .panel-head {
+  color: white;
+  background: var(--deep);
+  margin-bottom: 0;
+  padding-block: 12px;
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(100deg, #1193ff, #18d5bf, var(--lime)) 1;
+}
+.member-dialog .dialog-content > .panel-head {
+  margin-bottom: 22px;
+}
+:is(.account-dialog, .member-dialog) .dialog-content > .panel-head h2 {
+  font-size: 27px;
+  overflow-wrap: anywhere;
+}
+:is(.account-dialog, .member-dialog) .dialog-content > .panel-head h2::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: repeating-linear-gradient(90deg, var(--lime) 0 4px, transparent 4px 8px);
+  transform: skewX(-19deg);
+  margin-right: 3px;
+  flex: none;
+}
+:is(.account-dialog, .member-dialog) .panel-head .icon-btn {
+  color: white;
+}
+:is(.account-dialog, .member-dialog) .panel-head .icon-btn:hover:not(:disabled) {
+  background: #ffffff1a;
+  color: white;
+}
+.account-dialog .dialog-content {
+  padding-bottom: 0;
+}
+.account-dialog .form-error {
+  padding-bottom: 18px;
+}
+.settings {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+}
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 18px 24px var(--dialog-pad);
+  border-right: 1px solid var(--line);
+  margin-left: calc(-1 * var(--dialog-pad));
+  background: var(--bg);
+}
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-nav button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.settings-nav button[aria-pressed="true"] {
+  background: var(--deep);
+  color: white;
+}
+.dark .settings-nav button[aria-pressed="true"] {
+  background: #193e51;
+}
+.settings-nav button[aria-pressed="true"] svg {
+  color: var(--lime);
+}
+.settings-nav button b {
+  margin-left: auto;
+  background: var(--lime);
+  color: var(--deep);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.settings-nav .settings-logout {
+  margin-top: auto;
+  color: var(--danger);
+  font-size: 13px;
+}
+.settings-body {
+  min-width: 0;
+  padding: 28px 0 30px 28px;
+  overflow-wrap: anywhere;
+}
+.settings-body h3 {
+  font: var(--headline);
+  font-size: 23px;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.settings-body .form {
+  gap: 18px;
+}
+.settings-title,
+.settings-save,
+.settings-identity,
+.shoe-meter > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-title {
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.settings-identity {
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.settings-identity .inline {
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.settings-identity strong {
+  font-weight: 550;
+  font-size: 14px;
+}
+.settings-identity .text-btn {
+  min-height: 28px;
+}
+.settings-portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--lime);
+  background: var(--deep);
+  font: var(--headline);
+  font-size: 44px;
+  border: 3px solid var(--surface);
+  outline: 2px solid #20d1a7;
+  overflow: hidden;
+}
+.account-photo,
+.profile-bar h1 img,
+.settings-portrait img {
+  border-radius: 50%;
+  object-fit: cover;
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.settings-portrait img {
+  width: 100%;
+  height: 100%;
+}
+.profile-bar h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.personal .goal span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.settings .form select,
+.settings .form input:not([type="checkbox"]) {
+  border-radius: 6px;
+  width: 100%;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.settings .form input[type="date"] {
+  appearance: none;
+  display: block;
+  min-width: 0;
+  line-height: 40px;
+}
+.settings .form .btn {
+  min-height: 44px;
+  height: auto;
+  padding-block: 9px;
+  white-space: normal;
+}
+.settings .text-btn {
+  white-space: normal;
+}
+.settings .strava {
+  padding: 0;
+  border: 0;
+  gap: 16px;
+}
+.settings .settings-save {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.settings .settings-save .btn {
+  width: auto;
+  padding-inline: 22px;
+  margin-left: auto;
+}
+.settings .form .settings-notice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.settings .form [role="alert"] {
+  color: var(--danger);
+}
+.shoe-meter {
+  padding: 17px 20px;
+  background: var(--deep);
+  color: var(--lime);
+  border-radius: 6px;
+}
+.shoe-meter > div {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shoe-meter strong {
+  font: var(--headline);
+  font-size: 27px;
+  color: white;
+}
+.shoe-meter span {
+  font-weight: 600;
+  margin-left: auto;
+  font-size: 13px;
+}
+.shoe-meter progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: none;
+  background: #304e60;
+  border-radius: 30px;
+  overflow: hidden;
+  margin-top: 14px;
+}
+.shoe-meter progress::-webkit-progress-bar {
+  background: #304e60;
+}
+.shoe-meter progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #1193ff, #18d5bf, var(--lime));
+}
+.shoe-meter progress::-moz-progress-bar {
+  background: var(--lime);
+}
+@media (max-width: 760px), (max-height: 470px) and (max-width: 920px) {
+  dialog.account-dialog {
+    --dialog-pad: 18px;
+  }
+  .settings-nav {
+    display: contents;
+  }
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding-top: 12px;
+  }
+  .settings-nav button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    min-height: 54px;
+    padding: 4px;
+    position: relative;
+  }
+  .settings-nav button b {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+  }
+  .settings-nav .settings-logout {
+    grid-column: 1/-1;
+    order: 2;
+    flex-direction: row;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .settings-body {
+    grid-column: 1/-1;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    margin-top: 8px;
+  }
+  .settings-title {
+    margin-bottom: 16px;
+  }
+  .settings-body .form {
+    gap: 14px;
+  }
+  .settings-portrait {
+    width: 60px;
+    font-size: 34px;
+  }
+  .settings-identity {
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .settings-identity .inline {
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  :is(.account-dialog, .member-dialog) .dialog-content > .panel-head {
+    padding-block: 6px;
+  }
+  :is(.account-dialog, .member-dialog) .dialog-content > .panel-head h2 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 520px) {
+  .settings .settings-save .btn {
+    width: 100%;
+  }
+  .settings-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .settings-title h3 {
+    font-size: 21px;
+  }
+  .settings .csv-actions {
+    flex-wrap: wrap;
+  }
+  .settings .settings-save {
+    padding-top: 14px;
+  }
+  .settings .settings-save .text-btn {
+    min-height: 30px;
+  }
+}
+@media (max-width: 365px) {
+  dialog.account-dialog {
+    --dialog-pad: 13px;
+  }
+  .settings-nav button {
+    font-size: 11px;
+  }
+  .settings-title {
+    gap: 6px;
+  }
+  .settings-title .text-btn {
+    font-size: 12px;
+  }
+}

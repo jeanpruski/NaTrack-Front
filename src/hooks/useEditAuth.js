@@ -49,6 +49,16 @@ export function useEditAuth() {
     };
   }, [token]);
 
+  const updateAccount = ({ token: nextToken, user: nextUser }) => {
+    if (nextToken) {
+      try {
+        localStorage.setItem("auth_token", nextToken);
+      } catch {}
+      setToken(nextToken);
+    }
+    if (nextUser) setUser(nextUser);
+  };
+
   const login = async ({ email, password }) => {
     const r = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
@@ -60,16 +70,12 @@ export function useEditAuth() {
     const data = await r.json();
     const nextToken = data?.token || "";
     if (!nextToken) throw new Error("Adresse e-mail ou mot de passe incorrect.");
-    try {
-      localStorage.setItem("auth_token", nextToken);
-    } catch {}
-    setToken(nextToken);
-    setUser(data?.user || null);
+    updateAccount(data);
     return data.user;
   };
 
   const setSyncVisibility = (published) =>
     setUser((current) => current && { ...current, publish_synced_stats: published });
 
-  return { token, user, isAuth, checking, login, logout, setSyncVisibility };
+  return { token, user, isAuth, checking, login, logout, setSyncVisibility, updateAccount };
 }

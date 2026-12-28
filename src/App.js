@@ -19,7 +19,7 @@ import { RoutePermissions, RouteRequest } from "./components/RouteAccess";
 import { useAppData } from "./hooks/useAppData";
 import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
-import { apiGet, apiJson } from "./utils/api";
+import { API_BASE, apiGet, apiJson } from "./utils/api";
 import { currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
 import { profilePath, readRoute, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
@@ -31,7 +31,8 @@ import { ProfileStats } from "./sections/Dashboard";
 import { DayActivities } from "./components/ActivityRoute";
 import { History, PersonalHistory } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
-import { Account, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
+import { Account } from "./sections/Account";
+import { ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
 import { MemberAccount, StravaInvite } from "./sections/MemberAccount";
 import { Bilan, Progression } from "./atlas/Bilan";
 import { TravelCalendar, Atlas } from "./atlas/Explorer";
@@ -54,7 +55,7 @@ const modalTitles = {
 };
 
 export default function App() {
-  const { user, token, login, logout, setSyncVisibility } = useEditAuth();
+  const { user, token, login, logout, setSyncVisibility, updateAccount } = useEditAuth();
   const theme = useTheme();
   const [route, setRoute] = useState(readRoute);
   const restore = useRef(null);
@@ -76,6 +77,11 @@ export default function App() {
   const refresh = () => setRevision((n) => n + 1);
   const data = useAppData({ user, token, route, revision });
   const { users, sessions, loading, error, refreshing, profile, own } = data;
+  const portrait = own
+    ? user.avatar
+    : profile?.avatar_version
+      ? API_BASE + "/users/" + encodeURIComponent(profile.id) + "/avatar/" + encodeURIComponent(profile.avatar_version)
+      : null;
   const access = useRouteAccess(user, token, revision);
   const reviews = useImportReviews(user, token, revision);
   const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
@@ -369,7 +375,12 @@ export default function App() {
             </button>
             {profile && (
               <>
-                <h1>{profile.name}</h1>
+                <h1>
+                  {portrait && (
+                    <img key={portrait} src={portrait} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />
+                  )}
+                  {profile.name}
+                </h1>
                 <div className="profile-tabs">
                   <button aria-pressed={!!overview} onClick={() => go({ view: undefined })}>
                     <ChartNoAxesCombined size={16} />
@@ -546,7 +557,11 @@ export default function App() {
       )}
       {modal && minimumElapsed && (user || ["login", "day", "route", "stravaInvite"].includes(modal.kind)) && (
         <Modal
-          className={viewingRoute ? "route-dialog" : ""}
+          className={
+            viewingRoute ? "route-dialog" :
+            modal.kind === "account" ? "account-dialog" :
+            modal.kind === "memberAccount" ? "member-dialog" : ""
+          }
           key={modal.kind}
           title={
             modal.kind === "day"
@@ -642,6 +657,11 @@ export default function App() {
             if (modal.kind === "account")
               return (
                 <Account
+                  gpsCount={access.count}
+                  onSaved={(result) => {
+                    updateAccount(result);
+                    if (result.user) refresh();
+                  }}
                   run={run}
                   token={token}
                   user={user}

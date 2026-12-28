@@ -103,7 +103,9 @@
   align-items: center;
   text-align: left;
   gap: 13px;
-  min-width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 0 max-content;
   color: white;
   padding: 10px clamp(14px, 2.1vw, 38px);
   position: relative;
@@ -131,7 +133,7 @@
   font: var(--headline);
   font-size: clamp(28px, 2.4vw, 38px);
   text-transform: uppercase;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   line-height: 1.14;
   padding-inline: 0.1em;
 }
@@ -224,6 +226,8 @@
 .feed .log-main .name,
 .journal .log-main .name,
 .ranking .member strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 670;
   letter-spacing: -0.025em;
@@ -616,7 +620,7 @@
   }
   .podium button,
   .podium button:last-child {
-    flex: 1;
+    flex: 1 0 max-content;
     padding: 0 5px;
     gap: 4px;
   }

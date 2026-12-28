@@ -94,7 +94,11 @@ export function AppHeader({
           >
             {user ? (
               <>
-                <span className="avatar">{user.name[0]}</span>
+                {user.avatar ? (
+                  <img src={user.avatar} alt="" className="account-photo" />
+                ) : (
+                  <span className="avatar">{Array.from(user.name)[0]}</span>
+                )}
                 {!!gpsCount && (
                   <span
                     className="gps-count"

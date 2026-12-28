@@ -8,7 +8,9 @@ import { PROGRESS_GOALS } from "../constants/dashboard";
 
 export function ProfileStats({ rows, profile, stats, token, revision, owner, byTime }) {
   const [shoe, setShoe] = useState(null);
-  const { id, shoe_name: name, shoe_start_date: since, shoe_target_km: target } = profile;
+  const {
+    id, shoe_name: name, shoe_start_date: since, shoe_target_km: target, shoe_initial_m: initial = 0,
+  } = profile;
   useEffect(() => {
     setShoe(null);
     if (byTime || !since || !name || !(target > 0)) return;
@@ -17,11 +19,13 @@ export function ProfileStats({ rows, profile, stats, token, revision, owner, byT
     apiGet(path, owner ? token : null, ctrl.signal)
       .then((result) => {
         if (!ctrl.signal.aborted)
-          setShoe(owner ? Number(result.used_m) : result.reduce((sum, s) => sum + Number(s.distance), 0));
+          setShoe(
+            owner ? Number(result.used_m) : result.reduce((sum, s) => sum + Number(s.distance), Number(initial)),
+          );
       })
       .catch(() => {});
     return () => ctrl.abort();
-  }, [id, name, since, target, owner, token, revision, byTime]);
+  }, [id, name, since, target, initial, owner, token, revision, byTime]);
 
   const { best, bestWeek, longestStreak } = useMemo(() => recordsFor(rows, byTime), [rows, byTime]);
   const months = new Map();
