@@ -1,0 +1,94 @@
+.member-status,
+.member-status h3,
+.member-status span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.member-status {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.member-status img {
+  width: 21px;
+}
+.member-status h3 {
+  font:
+    750 17px Inter,
+    sans-serif;
+  text-transform: none;
+}
+.member-status span {
+  border-radius: 5px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  background: var(--hover);
+}
+.member-status [data-state="verified"],
+.member-account .sync-report {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.member-account .sync-report {
+  padding: 10px 12px;
+  font-weight: 600;
+  border-radius: 5px;
+}
+.member-account .check-link {
+  justify-self: start;
+}
+.member-account section,
+.member-invite {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.member-account section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.member-account h4 {
+  font-size: 15px;
+}
+.member-account .year-action {
+  display: grid;
+  grid-template-columns: 102px 1fr;
+  gap: 10px;
+}
+.member-account summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.member-account details[open] summary {
+  margin-bottom: 12px;
+}
+.member-invite .text-btn {
+  justify-self: start;
+}
+@media (max-width: 420px) {
+  .member-account .year-action {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .member-account .btn {
+    font-size: 13px;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  .profile-bar .file-actions.with-account {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .file-actions.with-account .text-btn {
+    min-height: 32px;
+    font-size: 12px;
+  }
+  .file-actions.with-account svg {
+    display: block;
+  }
+}

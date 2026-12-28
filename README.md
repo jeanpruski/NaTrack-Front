@@ -35,6 +35,12 @@ Les séances manuelles des huit membres de l’équipe sont publiques. Les autre
 
 Dans **Mon compte**, connecter Strava pour les nouvelles séances ou lancer une récupération des 30 derniers jours, limitée aux 200 dernières activités. Les randonnées sont comptées comme marches. Le réglage **Mon compte → Rendre publiques mes séances synchronisées** s’applique à tout l’historique lié et aux nouvelles séances, y compris « Moi uniquement ». Il est désactivé par défaut pour les nouveaux comptes. Les six membres déjà liés ont donné leur accord selon l’administrateur. Une fois le partage activé, même sans connexion, le fil, les profils et le classement utilisent le prénom, le jour, le sport, la distance et la durée. Le titre, les horaires et l’identifiant externe restent réservés au propriétaire. L’accès aux tracés demande un accord distinct. Décocher la case retire les résumés publics au prochain chargement, sans effacer les séances.
 
+### Gérer la liaison Strava d’un profil
+
+Seul un administrateur actif voit **Compte** à côté d’**Importer** et **Exporter** sur le profil d’un membre. **Vérifier la liaison** teste l’accès aux activités sans importer de séance. **Synchroniser les 30 jours** récupère les nouvelles sorties et applique les corrections de Strava aux séances liées (200 activités maximum). **Compléter l’année** protège les distances et les saisies existantes. L’administrateur reçoit les compteurs d’import. Ces actions ne donnent aucun droit GPS.
+
+En cas d’absence de liaison ou d’autorisation révoquée, utiliser **Copier le lien de connexion**. Le lien du profil ouvre une invitation NaTrack. La personne se connecte à son propre compte et valide elle-même la demande sur Strava. Copier le lien ne déclenche aucun envoi.
+
 ### Demander les tracés d’un membre
 
 Une fois connecté, choisir **Demander ses tracés** sur le profil d’un membre lié à Strava ou sur une de ses séances synchronisées. La personne reçoit une pastille sur son compte. Dans **Mon compte → Partage des tracés GPS**, elle peut accepter, refuser ou retirer l’accès. Le demandeur peut annuler sa demande. L’autorisation est individuelle et à sens unique. Les changements sont vérifiés après chaque action, au retour dans l’onglet et toutes les minutes.

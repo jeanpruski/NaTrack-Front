@@ -20,7 +20,12 @@ export async function apiJson(method, path, body, token, signal) {
       409: "Vérifie la connexion de ton compte Strava.",
       429: "Limite Strava atteinte. Réessaie plus tard.",
     };
-    throw new Error(errors[response.status] || "Le serveur ne répond pas. Réessaie dans un instant.");
+    throw Object.assign(
+      new Error(errors[response.status] || "Le serveur ne répond pas. Réessaie dans un instant."),
+      {
+        status: response.status,
+      },
+    );
   }
   if (response.status === 204) return null;
   if (!response.headers.get("content-type")?.includes("application/json")) {

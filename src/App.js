@@ -7,6 +7,7 @@ import {
   Map as MapIcon,
   Download,
   FileUp,
+  UserRoundCog,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import { DayActivities } from "./components/ActivityRoute";
 import { History, PersonalHistory } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
 import { Account, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
+import { MemberAccount, StravaInvite } from "./sections/MemberAccount";
 import { Bilan, Progression } from "./atlas/Bilan";
 import { TravelCalendar, Atlas } from "./atlas/Explorer";
 import { ActivityRoute } from "./atlas/Analysis";
@@ -40,6 +42,7 @@ const MIN_LOADER_MS = 1500;
 const modalTitles = {
   login: "Connexion",
   account: "Mon compte",
+  stravaInvite: "Connexion à Strava",
   add: "Ajouter une séance",
   edit: "Modifier la séance",
   import: "Importer un CSV",
@@ -51,7 +54,12 @@ export default function App() {
   const theme = useTheme();
   const [route, setRoute] = useState(readRoute);
   const restore = useRef(null);
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() =>
+    route.path.startsWith("/user/") &&
+    new URLSearchParams(window.location.search).get("connexion") === "strava"
+      ? { kind: "stravaInvite" }
+      : null,
+  );
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(new Set());
@@ -66,7 +74,8 @@ export default function App() {
   const { users, sessions, loading, error, refreshing, profile, own } = data;
   const access = useRouteAccess(user, token, revision);
   const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
-  const canEdit = profile && (own || user?.role === "admin");
+  const isAdmin = user?.role === "admin" && !!user.tracker_active;
+  const canEdit = profile && (own || isAdmin);
   const matching = useMemo(
     () => sessions.filter((s) => (!profile || s.user_id === profile.id) && matchesSport(s.type, mode)),
     [sessions, profile, mode],
@@ -365,7 +374,7 @@ export default function App() {
                 </div>
                 {!own && <RouteRequest access={access} member={profile} />}
                 {canEdit && (
-                  <div className="file-actions">
+                  <div className={isAdmin ? "file-actions with-account" : "file-actions"}>
                     <button className="text-btn" onClick={() => open("import", profile)}>
                       <FileUp size={15} />
                       Importer
@@ -378,6 +387,12 @@ export default function App() {
                       <Download size={15} />
                       Exporter
                     </button>
+                    {isAdmin && (
+                      <button className="text-btn" onClick={() => open("memberAccount", profile)}>
+                        <UserRoundCog size={16} />
+                        Compte
+                      </button>
+                    )}
                   </div>
                 )}
               </>
@@ -515,11 +530,17 @@ export default function App() {
           <X size={16} />
         </button>
       )}
-      {modal && (user || ["login", "day", "route"].includes(modal.kind)) && (
+      {modal && minimumElapsed && (user || ["login", "day", "route", "stravaInvite"].includes(modal.kind)) && (
         <Modal
           className={viewingRoute ? "route-dialog" : ""}
           key={modal.kind}
-          title={modal.kind === "day" ? dayjs(modal.date).format("D MMMM YYYY") : modalTitles[modal.kind]}
+          title={
+            modal.kind === "day"
+              ? dayjs(modal.date).format("D MMMM YYYY")
+              : modal.kind === "memberAccount"
+                ? "Compte · " + modal.target.name
+                : modalTitles[modal.kind]
+          }
           onClose={() => setModal(null)}
         >
           {(run) => {
@@ -574,6 +595,25 @@ export default function App() {
                     setNotice("Connexion réussie");
                   }}
                 />
+              );
+            if (modal.kind === "stravaInvite")
+              return (
+                <StravaInvite
+                  member={profile}
+                  {...{ user, token, login, logout, run }}
+                  loading={!data.ready && !error}
+                />
+              );
+            if (modal.kind === "memberAccount")
+              return (
+                isAdmin && (
+                  <MemberAccount
+                    member={modal.target}
+                    own={modalOwner}
+                    {...{ token, run, refresh, range }}
+                    onSettings={() => open("account")}
+                  />
+                )
               );
             if (modal.kind === "account")
               return (
