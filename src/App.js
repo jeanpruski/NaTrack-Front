@@ -351,12 +351,8 @@ export default function App() {
                 revision={revision}
               />
             )}
-            {profile && rows.length > stats.timedCount && (
-              <small className="coverage">
-                {stats.timedCount
-                  ? `Durée cumulée sur les séances chronométrées (${stats.timedCount} sur ${rows.length}).`
-                  : "Aucune durée renseignée pour cette sélection."}
-              </small>
+            {profile && rows.length > 0 && stats.timedCount === 0 && (
+              <small className="coverage">Aucune durée renseignée pour cette sélection.</small>
             )}
             {own && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
             {own ? (
