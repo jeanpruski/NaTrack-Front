@@ -1,4 +1,4 @@
-.team-columns { align-items: start; grid-template-columns: minmax(0, 1.65fr) minmax(345px, 1fr); }
+.team-columns { align-items: stretch; grid-template-columns: minmax(0, 1.65fr) minmax(345px, 1fr); }
 .feed { overflow: hidden; padding-top: 0; }
 .feed .panel-head {
   color: white; margin-inline: calc(-1 * var(--pad)); min-height: 100px; padding: 18px var(--pad);
