@@ -255,7 +255,7 @@ export function VolumeChart({ rows, stats, period, mode, byTime }) {
           </select>
         </label>
       </div>
-      <div className={showTime && mixed ? "legend all-durations" : "legend"}>
+      <div className="legend">
         {shown.map((key) => (
           <span key={key}>
             <i style={{ background: sports[key].color }} />

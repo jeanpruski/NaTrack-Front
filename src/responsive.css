@@ -12,7 +12,6 @@
   .rank-split { width: 60%; }
   .rank-split span { font-size: 11px; }
   .rank-split i { flex: none; }
-  .legend.all-durations { gap: 10px 15px; }
 }
 @media (max-width: 980px) {
   .filters .sport-full { display: none; }
@@ -35,8 +34,6 @@
   .rank { gap: 10px; }
   .volume .panel-head h2, .ranking h2 { font-size: 16px; }
   .legend { gap: 12px; }
-  .legend span { display: grid; grid-template-columns: auto auto; gap: 0 6px; }
-  .legend b { grid-column: 2; }
   .summary-data { padding: 24px; }
   .summary-stats > div { column-gap: 7px; padding-inline: 17px; }
   .summary-stats strong { font-size: 19px; }
@@ -92,7 +89,6 @@
 @media (max-width: 570px) {
   .filters .sports { height: 57px; }
   .filters .sports button { flex-direction: column; padding: 3px 1px; gap: 2px; min-width: 0; font-size: 11px; }
-  .legend.all-durations { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .volume-metric button { padding-inline: 8px; font-size: 12px; }
   :root { --pad: 16px; }
   .wrap { width: calc(100% - 30px); }
@@ -122,7 +118,7 @@
   h2 { font-size: 16px; gap: 7px; }
   h2 > svg { width: 18px; }
   .text-btn { font-size: 12px; gap: 5px; }
-  .legend { justify-content: flex-start; gap: 4px 23px; }
+  .legend { gap: 8px 16px; }
   .legend span { font-size: 11px; }
   .legend i { width: 8px; height: 8px; }
   .legend b { font-size: 12px; }
