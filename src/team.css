@@ -158,7 +158,34 @@ nav button[aria-current]::after { background: linear-gradient(90deg, #0ea5e9, #6
   background: repeating-radial-gradient(ellipse closest-side, transparent 0 52%, #adf9dc38 52.3% 52.8%, transparent 53% 59%, #adf9dc30 59.4% 59.8%, transparent 60% 66%, #adf9dc29 66.3% 66.7%, transparent 67% 73%, #adf9dc24 73.3% 73.7%, transparent 74% 100%);
 }
 .feed .panel-head::before { width: 80%; right: -28%; }
-.feed-member { display: flex; align-items: center; gap: 5px; }
+.log-main > div { flex: 1; }
+.feed-member { display: flex; align-items: center; gap: 5px; container-type: inline-size; }
+.rank[data-self], .log-row[data-self] { position: relative; isolation: isolate; }
+.rank[data-self]::before, .log-row[data-self]::before {
+  content: "";
+  position: absolute;
+  inset: 4px -11px;
+  pointer-events: none;
+  z-index: -1;
+  border-left: 3px solid var(--accent);
+  border-radius: 9px;
+  background: var(--tint);
+}
+.rank[data-self] .member strong, .log-row[data-self] .name { color: var(--accent); font-weight: 750; }
+.rank[data-self] .member strong { display: flex; align-items: center; gap: 6px; }
+.self-label {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--accent);
+  background: var(--surface);
+}
+@container (max-width: 107px) {
+  .feed-member .self-label { display: none; }
+}
 .private-mark { display: inline-flex; color: var(--sky); }
 .profile-actions { justify-content: flex-end; }
 .personal-total {
@@ -178,6 +205,59 @@ nav button[aria-current]::after { background: linear-gradient(90deg, #0ea5e9, #6
 .personal-total:hover { background: var(--tint); }
 .rank-label { display: block; margin-bottom: 4px; font-size: 12px; }
 .rank-split.land { grid-template-columns: repeat(2, 1fr); width: 45%; }
+.personal-history { padding-block: 0; }
+.personal-history > summary {
+  display: flex;
+  color: var(--ink);
+  align-items: center;
+  gap: 12px;
+  min-height: 70px;
+  list-style: none;
+}
+.personal-history > summary::-webkit-details-marker { display: none; }
+.personal-history h2 svg { margin-right: 0; }
+.personal-history > summary span { margin-left: auto; font-size: 13px; color: var(--muted); }
+.personal-history > summary > svg { color: var(--accent); margin: 0; }
+.personal-history[open] > summary > svg { transform: rotate(180deg); }
+.personal-history > summary:hover h2 { color: var(--accent); }
+.personal-history .log { margin: 0 0 6px; }
+.rhythm-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  margin-top: 16px;
+  align-items: center;
+}
+.rhythm dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.rhythm dt, .rhythm figcaption { font-size: 13px; color: var(--muted); }
+.rhythm dd { font-weight: 650; font-size: 21px; letter-spacing: -.025em; }
+.rhythm dd span { color: var(--muted); font-size: 16px; font-weight: 500; }
+.rhythm figure { border-left: 1px solid var(--line); padding-left: 28px; }
+.weekday-bars { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 10px; }
+.weekday-bars li { display: grid; gap: 5px; text-align: center; }
+.weekday-bars strong { font-size: 12px; }
+.weekday-bars li > div {
+  display: flex;
+  align-items: flex-end;
+  margin-inline: auto;
+  width: min(60%, 34px);
+  height: 62px;
+  border-radius: 6px;
+  background: var(--hover);
+}
+.weekday-bars i { width: 100%; background: #38bdf8; border-radius: 6px; }
+.weekday-bars .peak i { background: #10b981; }
+.weekday-bars .peak strong, .weekday-bars .peak small { color: var(--accent); font-weight: 700; }
+@media (max-width: 780px) {
+  .rhythm-content { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .rhythm figure { border-left: 0; padding: 15px 0 0; border-top: 1px solid var(--line); }
+  .rhythm .panel-head { flex-wrap: wrap; gap: 4px 12px; }
+  .rhythm dl { row-gap: 14px; }
+  .rhythm dt { font-size: 12px; }
+  .rhythm dd { font-size: 19px; }
+  .personal-history > summary { min-height: 62px; gap: 8px; }
+  .personal-history > summary span { font-size: 12px; }
+}
 .recover-year p { margin-top: 8px; }
 .recover-year input { width: 110px; min-width: 0; }
 .recover-year button { flex: 1; }

@@ -75,7 +75,8 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
       {!shown.length && <div className="empty">Aucun athlète trouvé.</div>}
       <div className="ranking-list">
         {shown.map((member) => (
-          <button key={member.id} className="rank" onClick={() => onProfile(member)}>
+          <button key={member.id} className="rank" onClick={() => onProfile(member)}
+            data-self={user && member.id === String(user.id) ? "true" : undefined}>
             <span className="place">
               {member.rank && member.rank <= 3 ? (
                 <img
@@ -89,7 +90,7 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
             <span className="member">
               <strong>
                 {member.name}
-                {member.id === String(user?.id) && <small> · toi</small>}
+                {user && member.id === String(user.id) && <span className="self-label">Toi</span>}
               </strong>
               <small>{plural(member.count, "séance")}</small>
             </span>

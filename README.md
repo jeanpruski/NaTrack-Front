@@ -19,6 +19,10 @@ L’API est dans le dépôt voisin `natrack-back`. Les deux dépôts se déploie
 
 ## Utilisation
 
+Après connexion, les lignes du membre sont surlignées dans le fil et le classement. Dans **Mon bilan**, le bloc **Rythme hebdomadaire** suit les filtres de sport et de période. Les moyennes incluent toutes les semaines du lundi au dimanche touchées par la période, même partielles ou sans séance, jusqu’à aujourd’hui au plus tard. Pour tout l’historique, le calcul commence à la première séance visible. Le graphique compte les séances par jour de la semaine et souligne en vert les jours les plus fréquents. La meilleure série compte les semaines actives consécutives.
+
+L’historique personnel est replié à l’ouverture du bilan. Cliquer sur **Historique** en bas de page pour consulter les séances. Sur les autres profils, la liste reste ouverte.
+
 Les séances manuelles des huit membres de l’équipe sont publiques. Les autres comptes conservent leur historique privé. Le formulaire propose par défaut la marche à Antoinette et la course à Camille. Une fois connecté, utiliser le bouton **Ajouter** pour saisir une séance, ou l’avatar puis **Voir mon profil** pour consulter et modifier son historique. Les administrateurs peuvent également gérer les séances manuelles d’un autre sportif sur son profil.
 
 Dans **Mon compte**, connecter Strava pour les nouvelles séances ou lancer une récupération des 30 derniers jours, limitée aux 200 dernières activités. Les randonnées sont comptées comme marches. Le réglage **Mon compte → Rendre publiques mes séances synchronisées** s’applique à tout l’historique lié et aux nouvelles séances, y compris « Moi uniquement ». Il est désactivé par défaut pour les nouveaux comptes. Les six membres déjà liés ont donné leur accord selon l’administrateur. Une fois le partage activé, même sans connexion, le fil, les profils et le classement utilisent le prénom, le jour, le sport, la distance et la durée. Le titre, les horaires, l’identifiant externe et le tracé restent réservés au propriétaire. Décocher la case retire les résumés publics au prochain chargement, sans effacer les séances.

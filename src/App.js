@@ -13,7 +13,8 @@ import { Summary, VolumeChart } from "./sections/Overview";
 import { Ranking } from "./sections/GlobalDashboard";
 import { Calendar, ProfileStats } from "./sections/Dashboard";
 import { ActivityRoute, DayActivities } from "./components/ActivityRoute";
-import { History } from "./components/History";
+import { History, PersonalHistory } from "./components/History";
+import { WeeklyRhythm } from "./sections/WeeklyRhythm";
 import { Account, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
 import { NewsArchive } from "./sections/NewsArchive";
 
@@ -349,13 +350,18 @@ export default function App() {
                 revision={revision}
               />
             )}
-            {(profile || path === "/activites") && <History key={urlFor(route)} {...historyProps} />}
             {profile && rows.length > stats.timedCount && (
               <small className="coverage">
                 {stats.timedCount
                   ? `Durée cumulée sur les séances chronométrées (${stats.timedCount} sur ${rows.length}).`
                   : "Aucune durée renseignée pour cette sélection."}
               </small>
+            )}
+            {own && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
+            {own ? (
+              <PersonalHistory key={profile.id} listKey={urlFor(route)} {...historyProps} />
+            ) : (profile || path === "/activites") && (
+              <History key={urlFor(route)} {...historyProps} />
             )}
           </div>
         )}

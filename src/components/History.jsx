@@ -1,35 +1,25 @@
 import React, { useState } from "react";
 import dayjs from "dayjs";
-import { Activity, ArrowRight, LockKeyhole, Heart, ChevronRight, Pencil, Route, Search } from "lucide-react";
-import { distanceLabel, duration, speed, sports } from "../utils/appUtils";
+import { Activity, ArrowRight, LockKeyhole, Heart, ChevronDown, ChevronRight, Pencil, Route, Search } from "lucide-react";
+import { distanceLabel, duration, plural, speed, sports } from "../utils/appUtils";
 import { SportIcon } from "./Sport";
 
-export function History({
-  byTime,
-  rows,
-  users,
-  onProfile,
-  onMore,
-  profile,
-  onEdit,
-  onRoute,
-  onLike,
-  likes,
-  pending,
-  user,
-}) {
-  const [pageSize, setPageSize] = useState(20);
+export function PersonalHistory({ listKey, ...props }) {
+  return (
+    <details className="panel history personal-history">
+      <summary>
+        <h2><Activity />Historique</h2>
+        <span>{plural(props.rows.length, "séance")}</span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </summary>
+      <HistoryList key={listKey} {...props} />
+    </details>
+  );
+}
+
+export function History(props) {
+  const { onMore, profile } = props;
   const [query, setQuery] = useState("");
-  const names = new Map(users.map((u) => [u.id, u]));
-  const filtered = query
-    ? rows.filter((s) =>
-        String(s.user_name || names.get(s.user_id)?.name)
-          .toLowerCase()
-          .includes(query.toLowerCase().trim())
-      )
-    : rows;
-  const shown = filtered.slice(0, onMore ? 8 : pageSize);
-  const timed = shown.some((s) => s.duration_s > 0);
   return (
     <section className={onMore ? "panel history feed" : "panel history"}>
       <div className="panel-head">
@@ -56,6 +46,39 @@ export function History({
           )
         )}
       </div>
+      <HistoryList {...props} query={query} />
+    </section>
+  );
+}
+
+function HistoryList({
+  query,
+  byTime,
+  rows,
+  users,
+  onProfile,
+  onMore,
+  profile,
+  onEdit,
+  onRoute,
+  onLike,
+  likes,
+  pending,
+  user,
+}) {
+  const [pageSize, setPageSize] = useState(20);
+  const names = new Map(users.map((u) => [u.id, u]));
+  const filtered = query
+    ? rows.filter((s) =>
+        String(s.user_name || names.get(s.user_id)?.name)
+          .toLowerCase()
+          .includes(query.toLowerCase().trim())
+      )
+    : rows;
+  const shown = filtered.slice(0, onMore ? 8 : pageSize);
+  const timed = shown.some((s) => s.duration_s > 0);
+  return (
+    <>
       {!shown.length ? (
         <div className="empty">Aucune activité pour cette sélection.</div>
       ) : (
@@ -70,12 +93,13 @@ export function History({
           </div>
           {shown.map((s) => {
             const member = names.get(s.user_id);
-            const mine = s.user_id === String(user?.id);
+            const mine = !!user && s.user_id === String(user.id);
             const liked = likes.includes(String(s.id));
             const privateSession = !!s.strava_activity_id && !Number(s.summary_public);
             const strength = s.type === "strength";
             return (
-              <div key={s.id} className={strength ? "log-row timed-row" : s.duration_s ? "log-row" : "log-row untimed"}>
+              <div key={s.id} data-self={mine && !profile ? "true" : undefined}
+                className={strength ? "log-row timed-row" : s.duration_s ? "log-row" : "log-row untimed"}>
                 <button className="open-activity" aria-haspopup="dialog" onClick={() => onRoute(s)}
                   aria-label={`Détails · ${member?.name || s.user_name} · ${sports[s.type].label} · ${dayjs(s.date).format("D MMMM YYYY")}${privateSession ? " · Privé" : ""}`} />
                 <div className="log-main">
@@ -92,6 +116,7 @@ export function History({
                         <button className="name" disabled={!member} onClick={() => onProfile(member)}>
                           {member?.name || s.user_name}
                         </button>
+                        {mine && <span className="self-label">Toi</span>}
                         {privateSession && (
                           <span className="private-mark" title="Détails Strava privés">
                             <LockKeyhole size={13} aria-label="Séance privée" />
@@ -170,6 +195,6 @@ export function History({
           )}
         </div>
       )}
-    </section>
+    </>
   );
 }
