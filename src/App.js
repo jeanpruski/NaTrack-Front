@@ -1,6 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { ArrowLeft, Download, FileUp, Plus, RefreshCw, X } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Map as MapIcon,
+  Download,
+  FileUp,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { useAppData } from "./hooks/useAppData";
 import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
@@ -9,13 +18,18 @@ import { currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsF
 import { profilePath, readRoute, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
-import { Summary, VolumeChart } from "./sections/Overview";
+import { VolumeChart } from "./sections/Overview";
 import { Ranking } from "./sections/GlobalDashboard";
-import { Calendar, ProfileStats } from "./sections/Dashboard";
-import { ActivityRoute, DayActivities } from "./components/ActivityRoute";
+import { ProfileStats } from "./sections/Dashboard";
+import { DayActivities } from "./components/ActivityRoute";
 import { History, PersonalHistory } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
 import { Account, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
+import { Bilan, Progression } from "./atlas/Bilan";
+import { TravelCalendar, Atlas } from "./atlas/Explorer";
+import { ActivityRoute } from "./atlas/Analysis";
+import { MapSettings } from "./atlas/MapView";
+import { useTracks } from "./atlas/useTracks";
 import { NewsArchive } from "./sections/NewsArchive";
 
 const MIN_LOADER_MS = 1500;
@@ -43,7 +57,8 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(new Set());
   const [newsFilter, setNewsFilter] = useState("all");
-  const { path, mode, range } = route;
+  const { path, mode, range, view } = route;
+  const [focusRoute, setFocusRoute] = useState(null);
   const isProfile = path.startsWith("/user/");
   const archive = path === "/events";
   const home = path === "/";
@@ -53,26 +68,26 @@ export default function App() {
   const canEdit = profile && (own || user?.role === "admin");
   const matching = useMemo(
     () => sessions.filter((s) => (!profile || s.user_id === profile.id) && matchesSport(s.type, mode)),
-    [sessions, profile, mode]
+    [sessions, profile, mode],
   );
   const ownMatching = useMemo(
     () => data.ownRows.filter((s) => matchesSport(s.type, mode)),
-    [data.ownRows, mode]
+    [data.ownRows, mode],
   );
   const years = useMemo(() => filterYears(matching, ownMatching), [matching, ownMatching]);
   const period = useMemo(() => getPeriod(range), [range]);
   const { from, to } = period;
   const rows = useMemo(
     () => (from ? matching.filter((s) => s.date >= from && s.date <= to) : matching),
-    [matching, from, to]
+    [matching, from, to],
   );
   const myRows = useMemo(
     () => (from ? ownMatching.filter((s) => s.date >= from && s.date <= to) : ownMatching),
-    [ownMatching, from, to]
+    [ownMatching, from, to],
   );
   const feed = useMemo(
     () => (user && !isProfile ? personalFeed(rows, myRows, user.id) : rows),
-    [rows, myRows, user, isProfile]
+    [rows, myRows, user, isProfile],
   );
   const exportRows = canEdit ? rows.filter((s) => !s.from_archive && (own || !s.synced)) : [];
   const stats = useMemo(() => statsFor(rows), [rows]);
@@ -80,17 +95,21 @@ export default function App() {
   const go = useCallback(
     (next, replace = false) => {
       const target = { ...route, ...next };
+      if (next.path && next.view === undefined) delete target.view;
+      setFocusRoute(null);
       window.history[replace ? "replaceState" : "pushState"]({}, "", urlFor(target));
       setRoute(target);
       setModal(null);
       if (!replace) window.scrollTo(0, 0);
     },
-    [route]
+    [route],
   );
   const openProfile = (member) => go({ path: profilePath(member) });
 
   // Le spinner peut être visible avant React. Le délai et les requêtes avancent en parallèle.
-  const starting = archive ? !data.news.rows && !data.news.error : !error && (loading || data.personalLoading);
+  const starting = archive
+    ? !data.news.rows && !data.news.error
+    : !error && (loading || data.personalLoading);
   const [minimumElapsed, setMinimumElapsed] = useState(false);
   useEffect(() => {
     let timer;
@@ -167,8 +186,11 @@ export default function App() {
     else if (events.length) setModal({ kind: "day", date: events[0].date });
   };
   const viewingRoute = modal?.kind === "route";
-  const routeSession = viewingRoute && (modal.session.strava_activity_id && !own ? data.ownRows : sessions)
-    .find((row) => row.id === modal.session.id && !!row.from_archive === !!modal.session.from_archive);
+  const routeSession =
+    viewingRoute &&
+    (modal.session.strava_activity_id && !own ? data.ownRows : sessions).find(
+      (row) => row.id === modal.session.id && !!row.from_archive === !!modal.session.from_archive,
+    );
   useEffect(() => {
     if (viewingRoute && !routeSession && !loading && !refreshing && !error) {
       setModal(null);
@@ -176,6 +198,16 @@ export default function App() {
     }
   }, [viewingRoute, routeSession, loading, refreshing, error]);
 
+  const routeOwner = !!routeSession?.strava_activity_id && String(routeSession.user_id) === String(user?.id);
+  const gps = useTracks(
+    profile ? rows : myRows,
+    (profile && (own || user?.tracker_active !== false)) || routeOwner ? token : "",
+    own || routeOwner,
+    revision,
+  );
+  const mapAvailable =
+    own || (token && user?.tracker_active !== false && rows.some((r) => Number(r.has_route)));
+  const overview = profile && view !== "calendrier" && (view !== "carte" || !mapAvailable);
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
   const save = async (values) => {
@@ -188,7 +220,7 @@ export default function App() {
         mode: matchesSport(values.type, mode) ? mode : values.type,
         range: outside ? values.date.slice(0, 4) : range,
       },
-      isProfile && path === profilePath(modal.target)
+      isProfile && path === profilePath(modal.target),
     );
     refresh();
     setNotice(edit ? "Séance modifiée" : "Séance enregistrée");
@@ -201,13 +233,18 @@ export default function App() {
       while (done < items.length) {
         const batch = items.slice(done, done + 200);
         progress(`Import · ${done} / ${items.length}`);
-        const result = await apiJson("POST", base + "/import", { rows: batch, linkManual, shareArchive }, token);
+        const result = await apiJson(
+          "POST",
+          base + "/import",
+          { rows: batch, linkManual, shareArchive },
+          token,
+        );
         for (const key of Object.keys(report)) report[key] += result[key];
         done += batch.length;
       }
     } catch (e) {
       throw new Error(
-        `${done} ligne(s) traitée(s) avant interruption. ${e.message} Tu peux relancer l’import.`
+        `${done} ligne(s) traitée(s) avant interruption. ${e.message} Tu peux relancer l’import.`,
       );
     } finally {
       refresh();
@@ -233,7 +270,7 @@ export default function App() {
   const rankingProps = { byTime, rows, users, onProfile: openProfile, user, mode, myRows };
   const missing = isProfile && !profile && data.ready;
   return (
-    <>
+    <MapSettings key={user?.id || "visitor"}>
       <div className="brand-backdrop" aria-hidden="true">
         <img src="/apple-touch-icon.png" alt="" />
       </div>
@@ -250,13 +287,53 @@ export default function App() {
       />
       <main className="wrap">
         {isProfile && (
-          <button className="text-btn back" onClick={() => go({ path: "/" })}>
-            <ArrowLeft size={16} />
-            Retour
-          </button>
+          <div className="profile-bar">
+            <button className="text-btn" onClick={() => go({ path: "/" })}>
+              <ArrowLeft size={16} /> Retour
+            </button>
+            {profile && (
+              <>
+                <h1>{profile.name}</h1>
+                <div className="profile-tabs">
+                  <button aria-pressed={!!overview} onClick={() => go({ view: undefined })}>
+                    <ChartNoAxesCombined size={16} />
+                    Bilan
+                  </button>
+                  <button aria-pressed={view === "calendrier"} onClick={() => go({ view: "calendrier" })}>
+                    <CalendarDays size={16} />
+                    Calendrier
+                  </button>
+                  {mapAvailable && (
+                    <button aria-pressed={view === "carte"} onClick={() => go({ view: "carte" })}>
+                      <MapIcon size={16} />
+                      Carte GPS
+                    </button>
+                  )}
+                </div>
+                {canEdit && (
+                  <div className="file-actions">
+                    <button className="text-btn" onClick={() => open("import", profile)}>
+                      <FileUp size={15} />
+                      Importer
+                    </button>
+                    <button
+                      className="text-btn"
+                      disabled={!exportRows.length}
+                      onClick={() => downloadCSV(`natrack-${slug(profile)}-${range}.csv`, exportRows)}
+                    >
+                      <Download size={15} />
+                      Exporter
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         )}
         <div className="toolbar">
-          {!home && <h1>{profile?.name || titles[path] || (missing ? "Profil introuvable" : "Profil")}</h1>}
+          {!home && !profile && (
+            <h1>{profile?.name || titles[path] || (missing ? "Profil introuvable" : "Profil")}</h1>
+          )}
           {archive ? (
             <select
               aria-label="Événements"
@@ -298,30 +375,10 @@ export default function App() {
             {data.personalError && (
               <p role="status">
                 Ton historique personnel est indisponible.
-                <button className="text-btn" onClick={refresh}>Réessayer</button>
+                <button className="text-btn" onClick={refresh}>
+                  Réessayer
+                </button>
               </p>
-            )}
-            {canEdit && (
-              <div className="profile-actions">
-                <div className="inline">
-                  <button className="btn" onClick={() => open("import", profile)}>
-                    <FileUp size={16} />
-                    Importer
-                  </button>
-                  <button
-                    className="btn"
-                    disabled={!exportRows.length}
-                    onClick={() => downloadCSV(`natrack-${slug(profile)}-${range}.csv`, exportRows)}
-                  >
-                    <Download size={16} />
-                    Exporter
-                  </button>
-                  <button className="btn primary" onClick={() => open("add", profile)}>
-                    <Plus size={16} />
-                    Séance
-                  </button>
-                </div>
-              </div>
             )}
             {home && (
               <div className="columns team-columns">
@@ -329,17 +386,41 @@ export default function App() {
                 <Ranking {...rankingProps} onMore={() => go({ path: "/classement" })} />
               </div>
             )}
-            {profile && (
+            {profile && gps.error && !gps.loading && (
+              <div role="status" className="gps-message">
+                Certains tracés sont indisponibles. {gps.error}{" "}
+                <button className="text-btn" onClick={gps.retry}>
+                  Réessayer
+                </button>
+              </div>
+            )}
+            {overview && (
               <>
-                <Summary byTime={byTime} rows={rows} stats={stats} profile={profile} />
-                <div className="columns">
-                  <VolumeChart byTime={byTime} rows={rows} stats={stats} period={period} mode={mode} />
-                  <Calendar key={urlFor(route)} rows={rows} period={period} onDay={showDay} />
-                </div>
+                <Bilan
+                  {...{ rows, stats, byTime, mode, period, gps, profile }}
+                  onMap={mapAvailable && !byTime ? () => go({ view: "carte" }) : null}
+                />
+                <Progression
+                  {...{ rows, matching, period, byTime, mode }}
+                  onOpen={showActivity}
+                  onCalendar={() => go({ view: "calendrier" })}
+                />
+                <VolumeChart {...{ rows, stats, period, mode, byTime }} />
               </>
             )}
+            {profile && view === "calendrier" && (
+              <TravelCalendar
+                key={urlFor(route)}
+                {...{ rows, period, gps }}
+                onOpen={showActivity}
+                onDay={showDay}
+              />
+            )}
+            {profile && view === "carte" && mapAvailable && (
+              <Atlas key={urlFor(route)} {...{ gps, period }} focus={focusRoute} onOpen={showActivity} />
+            )}
             {path === "/classement" && <Ranking {...rankingProps} />}
-            {profile && (
+            {overview && (
               <ProfileStats
                 byTime={byTime}
                 rows={rows}
@@ -350,14 +431,14 @@ export default function App() {
                 revision={revision}
               />
             )}
-            {profile && rows.length > 0 && stats.timedCount === 0 && (
+            {overview && rows.length > 0 && stats.timedCount === 0 && (
               <small className="coverage">Aucune durée renseignée pour cette sélection.</small>
             )}
-            {own && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
-            {own ? (
+            {own && overview && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
+            {own && overview ? (
               <PersonalHistory key={profile.id} listKey={urlFor(route)} {...historyProps} />
-            ) : (profile || path === "/activites") && (
-              <History key={urlFor(route)} {...historyProps} />
+            ) : (
+              (overview || path === "/activites") && <History key={urlFor(route)} {...historyProps} />
             )}
           </div>
         )}
@@ -377,12 +458,26 @@ export default function App() {
         >
           {(run) => {
             if (modal.kind === "day")
-              return <DayActivities rows={rows.filter((row) => row.date === modal.date)} onSelect={showActivity} />;
+              return (
+                <DayActivities rows={rows.filter((row) => row.date === modal.date)} onSelect={showActivity} />
+              );
             if (modal.kind === "route") {
               if (!routeSession || (routeSession.strava_activity_id && !modalOwner)) return null;
-              const editable = !routeSession.from_archive && (modalOwner || (user?.role === "admin" && !routeSession.synced));
+              const editable =
+                !routeSession.from_archive &&
+                (modalOwner || (user?.role === "admin" && !routeSession.synced));
               return (
                 <ActivityRoute
+                  key={routeSession.id}
+                  gps={gps}
+                  onMap={
+                    profile && view !== "carte" && mapAvailable && gps.results.has(String(routeSession.id))
+                      ? () => {
+                          go({ view: "carte" });
+                          setFocusRoute(routeSession.id);
+                        }
+                      : null
+                  }
                   session={routeSession}
                   member={modal.target}
                   token={user?.tracker_active === false && !routeSession.strava_activity_id ? "" : token}
@@ -392,7 +487,11 @@ export default function App() {
                   onSynced={(result) => {
                     setModal(null);
                     refresh();
-                    setNotice(result.removed ? "Séance retirée, ce sport n’est pas suivi." : "Séance actualisée depuis Strava");
+                    setNotice(
+                      result.removed
+                        ? "Séance retirée, ce sport n’est pas suivi."
+                        : "Séance actualisée depuis Strava",
+                    );
                   }}
                 />
               );
@@ -435,9 +534,14 @@ export default function App() {
               );
             if (modal.kind === "import")
               return (
-                <ImportForm run={run} target={modal.target} onImport={importRows} owner={modalOwner}
+                <ImportForm
+                  run={run}
+                  target={modal.target}
+                  onImport={importRows}
+                  owner={modalOwner}
                   published={modalOwner && user.publish_synced_stats}
-                  canShare={modalOwner && user.tracker_active !== false && !user.publish_synced_stats} />
+                  canShare={modalOwner && user.tracker_active !== false && !user.publish_synced_stats}
+                />
               );
             return (
               <SessionForm
@@ -456,6 +560,6 @@ export default function App() {
           }}
         </Modal>
       )}
-    </>
+    </MapSettings>
   );
 }

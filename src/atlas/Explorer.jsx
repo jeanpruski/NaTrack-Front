@@ -1,0 +1,272 @@
+import React, { useMemo, useState } from "react";
+import dayjs from "dayjs";
+import { ArrowUpRight, ChevronLeft, ChevronRight, MapPinOff, RefreshCw } from "lucide-react";
+import { SportIcon } from "../components/Sport";
+import { dateKey, distanceLabel, duration, plural, speed, sports, statsFor, types } from "../utils/appUtils";
+import { groupRoutes, thumbnail } from "./geometry";
+import { MapView } from "./MapView";
+
+function Trace({ points }) {
+  return (
+    <svg viewBox="0 0 100 100" className="thumb" aria-hidden="true">
+      <polyline
+        points={thumbnail(points)}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+function SessionPreview({ row, gps, onOpen }) {
+  const shape = gps.results.get(String(row.id));
+  return (
+    <article className="day-preview">
+      <div className="mini-map">
+        {shape ? <MapView rows={[shape]} compact /> : <SportIcon type={row.type} size={80} />}
+      </div>
+      <div className="day-copy">
+        <div className="eyebrow">{dayjs(row.date).format("dddd D MMMM YYYY")}</div>
+        <h3>{row.strava_name || sports[row.type].label}</h3>
+        <dl>
+          {row.type !== "strength" && (
+            <div>
+              <dt>Distance</dt>
+              <dd>{distanceLabel(row.distance)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Durée</dt>
+            <dd>{duration(row.duration_s)}</dd>
+          </div>
+          {!!row.distance && !!row.duration_s && (
+            <div>
+              <dt>Vitesse moy.</dt>
+              <dd>{speed(row.distance, row.duration_s)}</dd>
+            </div>
+          )}
+        </dl>
+        <button className="action-lime" onClick={() => onOpen(row)}>
+          Voir la séance <ArrowUpRight size={17} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
+  const first = dayjs(period.from || rows.at(-1)?.date).startOf("month");
+  const last = dayjs(period.to || rows[0]?.date).startOf("month");
+  const [month, setMonth] = useState(() => dayjs(rows[0]?.date || period.to || undefined).startOf("month"));
+  const [picked, setPicked] = useState(null);
+  const items = rows.filter((r) => r.date.startsWith(month.format("YYYY-MM")));
+  const stats = statsFor(items);
+  const active = items.find((r) => r.id === picked) || items[0];
+  const offset = (month.day() + 6) % 7;
+  const cells = Math.ceil((month.daysInMonth() + offset) / 7) * 7;
+  return (
+    <section className="travel panel">
+      <div className="month-head">
+        <div className="inline">
+          <h2>{month.format("MMMM YYYY")}</h2>
+          <button
+            className="icon-btn"
+            aria-label="Mois précédent"
+            disabled={!month.isAfter(first)}
+            onClick={() => setMonth(month.subtract(1, "month"))}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            className="icon-btn"
+            aria-label="Mois suivant"
+            disabled={!month.isBefore(last)}
+            onClick={() => setMonth(month.add(1, "month"))}
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+        <div className="hero-numbers">
+          {[
+            [items.length, "Séances"],
+            [distanceLabel(stats.total), "Distance"],
+            [duration(stats.seconds, true), "Durée cumulée"],
+          ].map(([value, label]) => (
+            <div key={label}>
+              <b>{value}</b>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="month-body">
+        <div>
+          <div className="month-grid">
+            {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((d) => (
+              <b key={d}>{d}</b>
+            ))}
+            {Array.from({ length: cells }, (_, i) => {
+              const day = month.add(i - offset, "day");
+              const events = items.filter((r) => r.date === dateKey(day));
+              const row = events[0];
+              const shape = row && gps.results.get(String(row.id));
+              const value =
+                row &&
+                (row.type === "strength" ? duration(row.duration_s, true) : distanceLabel(row.distance));
+              return (
+                <button
+                  key={i}
+                  className={month.isSame(day, "month") ? "" : "outside"}
+                  disabled={!row}
+                  aria-pressed={!!row && active.date === row.date}
+                  aria-label={
+                    day.format("D MMMM YYYY") +
+                    (row ? " · " + plural(events.length, "séance") + " · " + value : "")
+                  }
+                  onClick={() => {
+                    if (events.length > 1) return onDay(events);
+                    if (row.id === active.id || window.matchMedia("(max-width: 760px)").matches) onOpen(row);
+                    else setPicked(row.id);
+                  }}
+                >
+                  <span>{day.date()}</span>
+                  {events.length > 1 && <b>+{events.length - 1}</b>}
+                  {row && (
+                    <div className={"cell-sport " + row.type}>
+                      {shape ? <Trace points={shape.points} /> : <SportIcon type={row.type} size={34} />}
+                      <small>{value}</small>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="legend">
+            {types.map((t) => (
+              <span key={t}>
+                <i style={{ background: sports[t].color }} />
+                {sports[t].label}
+              </span>
+            ))}
+          </div>
+        </div>
+        {active ? (
+          <SessionPreview row={active} gps={gps} onOpen={onOpen} />
+        ) : (
+          <div className="empty">Aucune séance ce mois-ci.</div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Atlas({ gps, onOpen, period, focus }) {
+  const { routes, loading, error, retry } = gps;
+  const groups = useMemo(() => groupRoutes(routes), [routes]);
+  const [mode, setMode] = useState("heat");
+  const [id, setId] = useState(focus);
+  const selected = groups.find((g) => g.some((r) => r.id === id));
+  const shown = selected || routes;
+  const [limit, setLimit] = useState(15);
+  return (
+    <section className="atlas-screen">
+      <aside>
+        <div className="eyebrow">
+          <i className="marks" />
+          {period.label}
+        </div>
+        <h2>Carte GPS</h2>
+        <p>{loading ? "Chargement des tracés…" : plural(routes.length, "tracé") + " GPS"}</p>
+        <div className="map-filter">
+          {[
+            ["heat", "Fréquence"],
+            ["routes", "Parcours"],
+          ].map(([key, title]) => (
+            <button
+              key={key}
+              aria-pressed={mode === key}
+              onClick={() => {
+                setMode(key);
+                setId(null);
+              }}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        <div className="atlas-index">
+          <b>{selected ? "Sorties sur ce parcours" : "Parcours fréquents"}</b>
+          {selected && <button onClick={() => setId(null)}>Tout afficher</button>}
+        </div>
+        <div className="route-list">
+          {selected
+            ? selected.map((row) => (
+                <button key={row.id} onClick={() => onOpen(row)}>
+                  <Trace points={row.points} />
+                  <span>
+                    <b>{dayjs(row.date).format("D MMM YYYY")}</b>
+                    <small>
+                      {distanceLabel(row.distance)} · {duration(row.duration_s)}
+                    </small>
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+              ))
+            : groups.slice(0, limit).map((group) => {
+                const row = group[0];
+                return (
+                  <button key={row.id} onClick={() => setId(row.id)}>
+                    <Trace points={row.points} />
+                    <span>
+                      <b>
+                        {row.strava_name || sports[row.type].label + " · " + dayjs(row.date).format("D MMM")}
+                      </b>
+                      <small>
+                        {distanceLabel(row.distance)} · {plural(group.length, "sortie")}
+                      </small>
+                    </span>
+                    <ChevronRight size={14} />
+                  </button>
+                );
+              })}
+          {!selected && groups.length > limit && (
+            <button onClick={() => setLimit((n) => n + 20)}>Afficher la suite</button>
+          )}
+        </div>
+        {error && (
+          <button onClick={retry}>
+            <RefreshCw size={14} /> Réessayer
+          </button>
+        )}
+      </aside>
+      <div className="atlas-globe">
+        {shown.length ? (
+          <>
+            <MapView rows={shown} mode={mode} />
+            {mode === "heat" && (
+              <div className="heat-key">
+                Fréquence de passage
+                <i />
+                <span>
+                  Occasionnel<b>Fréquent</b>
+                </span>
+              </div>
+            )}
+            <button className="action-lime" onClick={() => onOpen(shown[0])}>
+              Voir la sortie du {dayjs(shown[0].date).format("D MMM")} <ArrowUpRight size={17} />
+            </button>
+          </>
+        ) : (
+          <div className="geo-empty">
+            {loading ? <RefreshCw className="spin" /> : <MapPinOff />}
+            {loading
+              ? "Chargement…"
+              : error || "Aucun tracé disponible sur cette sélection. Les séances restent dans ton bilan."}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

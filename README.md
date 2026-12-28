@@ -13,11 +13,19 @@ L’API est dans le dépôt voisin `natrack-back`. Les deux dépôts se déploie
 3. Exécuter `migrate-walk.sql` sur la base actuelle. Le script ajoute `walk` à l’ENUM éventuel et `duration_s` nullable, sans supprimer les anciennes tables ou sessions.
 4. Exécuter ensuite `migrate-strava.sql` sur la même base pour les titres et les notifications en attente, puis `migrate-strength.sql` pour le type `strength`. Exécuter `migrate-team.sql`, `migrate-team-route.sql`, `migrate-team-csv.sql` puis `migrate-sync-visibility.sql` pour les préférences et les partages de l’équipe.
 5. Lancer `npm run team` dans le dossier de l’API. Au premier passage, vérifier les huit membres, les quatre profils hors classement et les 127 courses d’Antoinette à reclasser. Puis lancer `npm run team -- --apply`. La commande refait une sauvegarde avant de modifier la base. Les sept nages d’Antoinette et de Camille restent en natation.
-6. Déployer l’API avec `sessions.js`, `strava-activities.js` et les deux scripts de tâches planifiées désactivés.
+6. Déployer l’API avec `sessions.js`, `strava-activities.js`, `route-analysis.js` et les deux scripts de tâches planifiées désactivés.
 7. Vérifier `/api/health` puis déployer le front. Le workflow de la branche `master` publie le build React.
 8. Vérifier la connexion d’un compte, la saisie manuelle et un import sur le profil du propriétaire. La [fiche Strava](docs/strava/DEVELOPER_PROGRAM_SUBMISSION.md) décrit les flux.
 
 ## Utilisation
+
+Le profil propose trois vues accessibles avec les mêmes filtres de période et de sport. Le bilan conserve les volumes par sport, les statistiques, les chaussures, le rythme et l’historique. La progression annuelle compare le cumul à la même date de l’année précédente. Les temps de référence en course sont ceux des séances complètes situées entre la distance visée et 1,5 % au-dessus, sans extrapolation.
+
+Le calendrier (`?vue=calendrier`) montre le tracé disponible ou le pictogramme du sport. Cliquer sur une journée pour sélectionner sa fiche, puis sur **Voir la séance**. Sur un téléphone, une touche ouvre directement la séance. Si plusieurs activités sont enregistrées le même jour, choisir celle à ouvrir.
+
+La carte (`?vue=carte`) affiche les parcours visibles sur ce profil. Les parcours Strava sont privés et les GPX explicitement partagés restent accessibles aux membres connectés. La fréquence compte les séances distinctes traversant chaque zone. Deux parcours sont regroupés s’ils correspondent au même sport et présentent des distances, des points de départ, d’arrivée et des passages intermédiaires proches dans le même sens. Cette détection est approximative.
+
+Les chiffres du bilan et du groupe viennent de NaTrack. La géométrie des séances liées à Strava est chargée séparément par année via `/me/route-previews`. Le serveur conserve temporairement ces aperçus en mémoire pendant 20 minutes au maximum. Le détail demande les flux d’allure et d’altitude disponibles. **Comparer deux passages** apparaît lorsqu’une autre séance Strava chronométrée du profil correspond dans la sélection. Les temps intermédiaires utilisent les kilomètres complets fournis par Strava. Un tracé sans mesures garde sa carte. Une panne GPS laisse les données de séance accessibles.
 
 Après connexion, les lignes du membre sont surlignées dans le fil et le classement. Dans **Mon bilan**, le bloc **Rythme hebdomadaire** suit les filtres de sport et de période. Les moyennes incluent toutes les semaines du lundi au dimanche touchées par la période, même partielles ou sans séance, jusqu’à aujourd’hui au plus tard. Pour tout l’historique, le calcul commence à la première séance visible. Le graphique compte les séances par jour de la semaine et souligne en vert les jours les plus fréquents. La meilleure série compte les semaines actives consécutives.
 
@@ -33,7 +41,7 @@ Dans **Ajouter → Renforcement** (« Renfo » sur mobile), saisir la date et la
 
 Strava synchronise les séances de musculation (`WeightTraining`), les entraînements (`Workout`) et le Pilates (`Pilates`) en renforcement. La durée écoulée est prioritaire pour ce sport, avec le temps de déplacement en repli. Dans l’historique, **Détails → Actualiser la séance** permet de reprendre les valeurs de Strava.
 
-Ouvrir une séance dans le fil, l’historique ou le calendrier. Quand plusieurs séances se trouvent le même jour, choisir celle à afficher. Depuis **Mon bilan**, ouvrir la séance pour afficher le parcours d’une sortie liée à Strava. La connexion Strava doit être active. Les coordonnées sont chargées à la demande, sans enregistrement dans la base. Le fond OpenStreetMap est facultatif. Son activation communique la zone affichée au service de cartographie. Les activités sans GPS gardent leurs statistiques.
+Ouvrir une séance dans le fil, l’historique ou le calendrier. Quand plusieurs séances se trouvent le même jour, choisir celle à afficher. Depuis **Mon bilan**, ouvrir la séance pour afficher le parcours d’une sortie liée à Strava. La connexion Strava doit être active. Les coordonnées sont chargées à la demande, sans enregistrement dans la base. Le fond OpenStreetMap est facultatif. Son activation communique les zones affichées au service de cartographie jusqu’à sa désactivation, au rechargement de la page ou à la déconnexion. Les activités sans GPS gardent leurs statistiques.
 
 Pour une saisie NaTrack, **Ajouter un parcours GPX** permet de prévisualiser le trajet avant de confirmer son partage avec les membres actifs connectés. Seules les coordonnées sont conservées. Pour le retirer, modifier la séance et cocher **Retirer le tracé à l’enregistrement**. Un administrateur peut gérer les séances NaTrack de l’équipe. Chaque membre peut modifier les siennes.
 

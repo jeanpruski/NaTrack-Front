@@ -1,0 +1,837 @@
+@font-face {
+  font-family: Barlow;
+  src: url(../fonts/titre.woff2) format("woff2");
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url(../fonts/texte.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --ink: #071f2c;
+  --bg: #f8faf6;
+  --line: #d4dfdf;
+  --hover: #edf5f2;
+  --muted: #4e6774;
+  --accent: #007859;
+  --deep: #031e2e;
+  --lime: #bafb42;
+  --radius: 6px;
+  --headline: italic 800 36px/0.99 Barlow, Impact, sans-serif;
+}
+:root.dark {
+  --surface: #0c2433;
+  --bg: #071b28;
+  --ink: #eff8f6;
+  --line: #284453;
+  --hover: #103443;
+  --accent: #59edbe;
+  --muted: #aec4ce;
+}
+body {
+  font-family: Inter, Arial, sans-serif;
+}
+body::after {
+  background: linear-gradient(100deg, #1193ff 1%, #18d5bf 51%, #bef644 99%);
+  height: 5px;
+}
+.brand-backdrop {
+  background: linear-gradient(170deg, #f8faf6 42%, #edfaff, #ecfff3);
+}
+.brand-backdrop img {
+  opacity: 0.09;
+}
+.dark .brand-backdrop img {
+  opacity: 0.1;
+}
+@media (min-width: 1081px) {
+  .wrap {
+    width: min(1310px, calc(100% - 112px));
+  }
+  .header-inner {
+    min-height: 82px;
+  }
+  .brand {
+    width: 154px;
+  }
+}
+nav button[aria-current] {
+  color: var(--ink);
+  font-weight: 800;
+}
+nav button[aria-current] svg {
+  color: var(--accent);
+}
+nav button[aria-current]::after {
+  height: 4px;
+  background: linear-gradient(100deg, #009bff, #22d59b, #bafb42);
+}
+.panel,
+.period,
+.btn,
+.sports,
+.sports button,
+.volume-metric,
+.volume-metric button,
+.avatar,
+.search input,
+dialog {
+  border-radius: 6px;
+  box-shadow: none;
+}
+.panel {
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+}
+.btn.primary,
+.sports button[aria-pressed="true"],
+.volume-metric [aria-pressed="true"],
+.avatar {
+  background: var(--deep);
+  color: #fff;
+}
+.dark .sports button[aria-pressed="true"],
+.dark .volume-metric [aria-pressed="true"],
+.dark .avatar {
+  background: var(--lime);
+  color: var(--deep);
+}
+.avatar {
+  font: italic 800 23px Barlow;
+  color: var(--lime);
+  transform: skewX(-6deg);
+}
+.sports button[aria-pressed="true"] svg {
+  color: var(--lime);
+}
+.dark .sports button[aria-pressed="true"] svg {
+  color: inherit;
+}
+.toolbar {
+  margin-block: 17px;
+}
+.filters .sports {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  height: 40px;
+}
+.filters .sports button {
+  font-size: 14px;
+}
+.filters .period {
+  margin-left: auto;
+}
+h1,
+.panel h2,
+.feed h2,
+.ranking.short h2,
+.dialog-content h2,
+.atlas-screen h2,
+.day-copy h3,
+.analysis-copy h3,
+.compare-hero h3,
+.compare-splits h2 {
+  font: var(--headline);
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+}
+.panel h2 > svg {
+  display: none;
+}
+.team-columns .panel {
+  padding-top: 0;
+  overflow: hidden;
+}
+.team-columns .panel-head {
+  background: var(--deep);
+  color: #fff;
+  margin-inline: calc(-1 * var(--pad));
+  padding: 20px var(--pad);
+  min-height: 91px;
+}
+.team-columns .panel-head h2:before,
+.marks {
+  content: "";
+  display: inline-block;
+  width: 25px;
+  height: 13px;
+  margin: 0 6px 0 3px;
+  background: repeating-linear-gradient(90deg, var(--lime) 0 5px, transparent 5px 10px);
+  transform: skewX(-26deg);
+  flex: none;
+}
+.team-columns .panel-head .text-btn {
+  color: var(--lime);
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.team-columns .rank {
+  min-height: 72px;
+}
+.rank-km,
+.highlight strong,
+.records b {
+  font: italic 800 27px/1.1 Barlow;
+  letter-spacing: -0.02em;
+}
+.rank-km small {
+  font-size: 18px;
+}
+.profile-bar,
+.profile-tabs,
+.profile-tabs button,
+.file-actions,
+.action-lime,
+.choose-other,
+.tiles-switch,
+.pace-key,
+.atlas-index,
+.route-list button,
+.month-head,
+.highlight,
+.readout,
+.gps-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profile-bar {
+  border-bottom: 1px solid var(--line);
+  min-height: 65px;
+  gap: 24px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.profile-bar h1 {
+  font-size: 30px;
+}
+.profile-tabs,
+.file-actions {
+  gap: 20px;
+}
+.profile-tabs button {
+  font-weight: 600;
+  color: var(--muted);
+  gap: 6px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.profile-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.file-actions {
+  margin-left: auto;
+}
+.gps-message {
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.bilan-hero,
+.day-preview,
+.compare-hero,
+.atlas-screen {
+  background: var(--deep);
+  color: white;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 5px;
+}
+.bilan-hero {
+  margin-inline: calc((100% - 100vw) / 2);
+  border-radius: 0;
+  padding: 40px max(20px, calc((100vw - 100%) / 2));
+  min-height: 355px;
+  display: flex;
+  align-items: center;
+}
+.hero-art,
+.hero-art:after {
+  position: absolute;
+  inset: 0 0 0 38%;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-art:after {
+  content: "";
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(90deg, var(--deep) 2%, #031e2ecc 14%, transparent 55%);
+}
+.signature {
+  width: 100%;
+  height: 100%;
+  opacity: 0.65;
+}
+.eyebrow,
+.atlas-index,
+.heat-key,
+.month-grid > b,
+.split-row:first-of-type {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 750;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.75;
+}
+.hero-copy {
+  min-width: 0;
+}
+.big-value,
+.gap-value {
+  font: italic 800 clamp(88px, 11vw, 168px)/0.98 Barlow;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin: 14px 0 30px;
+}
+.big-value em {
+  font-size: 0.46em;
+  color: var(--lime);
+  letter-spacing: -0.02em;
+  margin-left: -0.14em;
+}
+.big-value.hours {
+  font-size: clamp(74px, 9vw, 130px);
+}
+.hero-numbers {
+  display: flex;
+  align-items: stretch;
+}
+.hero-numbers > div {
+  padding-inline: clamp(12px, 2vw, 30px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hero-numbers > div:first-child {
+  padding-left: 0;
+}
+.hero-numbers > div:last-child {
+  padding-right: 0;
+}
+.hero-numbers > div + div {
+  border-left: 1px solid #9aafb773;
+}
+.hero-numbers b {
+  font-size: clamp(19px, 1.9vw, 28px);
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.hero-numbers span {
+  font-size: 12px;
+  opacity: 0.82;
+  margin-top: 8px;
+}
+.action-lime,
+.choose-other {
+  justify-content: space-between;
+  gap: 24px;
+  border-radius: 5px;
+  background: var(--lime);
+  color: var(--deep);
+  font-size: 14px;
+  font-weight: 750;
+  min-height: 44px;
+  padding: 10px 18px;
+}
+.action-lime:hover {
+  background: #d6ff86;
+}
+.bilan-hero > .action-lime,
+.atlas-globe > .action-lime {
+  position: absolute;
+  right: max(28px, calc((100% - 1310px) / 2));
+  bottom: 32px;
+}
+.progression,
+.month-body,
+.compare-splits {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 40px;
+}
+.panel.progression,
+.panel.travel {
+  padding: 18px 0 25px;
+  border: 0;
+  background: none;
+}
+.progress-left,
+.compare-splits > section:first-child {
+  padding-right: 40px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.trend-key,
+.trend-ticks {
+  display: flex;
+  gap: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 18px 0 0;
+}
+.trend-key span:before {
+  content: "";
+  width: 20px;
+  display: inline-block;
+  margin: 0 8px 3px 0;
+  border-top: 2px solid var(--accent);
+}
+.trend-key span + span:before {
+  border-top: 2px dashed #90aab4;
+}
+.trend-key b,
+.compare-splits p b {
+  color: var(--accent);
+}
+.trend,
+.plot-line {
+  height: 230px;
+  position: relative;
+  margin: 10px 18px 35px 70px;
+}
+.trend > svg,
+.plot-line > svg,
+.plot-line input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.trend > svg {
+  top: 8%;
+  height: 100%;
+}
+.trend > i,
+.line-cursor i {
+  border-radius: 50%;
+  border: 3px solid #075541;
+  background: var(--lime);
+  width: 15px;
+  height: 15px;
+  position: absolute;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+}
+.trend-ticks {
+  position: absolute;
+  inset: 100% 0 auto;
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 3px;
+  font-size: 11px;
+}
+.trend-tip {
+  position: absolute;
+  top: 5%;
+  transform: translateX(-50%);
+  color: white;
+  background: var(--deep);
+  border-radius: 5px;
+  padding: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.highlight {
+  width: 100%;
+  text-align: left;
+  gap: 16px;
+  padding: 21px 0;
+  border-bottom: 1px solid var(--line);
+}
+.highlight svg {
+  color: var(--accent);
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 50%;
+  border: 1px solid #4edbb5;
+}
+.highlight small,
+.route-list small {
+  display: block;
+  margin-top: 4px;
+}
+.highlight strong {
+  font-size: clamp(24px, 2.1vw, 36px);
+  margin-left: auto;
+}
+.highlight:hover strong {
+  color: var(--accent);
+}
+.highlights > small {
+  display: block;
+  margin-top: 15px;
+}
+.month-head {
+  justify-content: space-between;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+.month-head h2 {
+  font-size: clamp(38px, 4.2vw, 62px);
+}
+.month-body {
+  grid-template-columns: minmax(0, 2.5fr) minmax(265px, 1fr);
+  gap: 26px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--line);
+  gap: 1px;
+  border: 1px solid var(--line);
+}
+.month-grid > b {
+  background: var(--deep);
+  color: white;
+  box-shadow: 0 0 0 1px var(--deep);
+  padding: 10px 0;
+  text-align: center;
+}
+.month-grid button {
+  height: clamp(90px, 8vw, 130px);
+  background: var(--surface);
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.month-grid button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.month-grid .outside {
+  background: var(--hover);
+  color: var(--muted);
+}
+.month-grid button > span,
+.month-grid button > b {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.month-grid button > b {
+  right: 7px;
+  left: auto;
+  color: var(--accent);
+}
+.month-grid button:enabled:hover,
+.month-grid button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--lime) 36%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.month-grid .cell-sport {
+  background: transparent;
+}
+.cell-sport {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--accent);
+  padding-top: 12px;
+}
+.cell-sport.walk {
+  color: #708400;
+}
+.cell-sport.swim {
+  color: #0887ee;
+}
+.cell-sport.strength {
+  color: #9255e9;
+}
+.dark .cell-sport.walk {
+  color: #c7e347;
+}
+.dark .cell-sport.strength {
+  color: #c19df8;
+}
+.cell-sport .thumb {
+  width: clamp(43px, 4.4vw, 70px);
+}
+.cell-sport small {
+  font-size: 12px;
+  color: inherit;
+  font-weight: 650;
+}
+.day-preview {
+  align-self: start;
+  border-radius: 0;
+}
+.mini-map {
+  height: 250px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(120deg, #0c4056, #007663);
+  color: var(--lime);
+}
+.day-copy,
+.atlas-screen aside {
+  padding: 27px;
+}
+.day-copy h3 {
+  margin-block: 11px 26px;
+  overflow-wrap: anywhere;
+}
+.day-copy dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 0;
+  border-top: 1px solid #ffffff36;
+  gap: 10px;
+}
+.day-copy dd {
+  font-weight: 700;
+}
+.day-copy .action-lime {
+  margin-top: 30px;
+  width: 100%;
+}
+.geo-map,
+.geo-canvas.leaflet-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  isolation: isolate;
+}
+.geo-canvas.leaflet-container {
+  background-color: #082a39;
+  background-image:
+    linear-gradient(#85ede90d 1px, transparent 1px), linear-gradient(90deg, #85ede90d 1px, transparent 1px),
+    radial-gradient(ellipse at 42% 38%, #0d3d4c, #031c2b);
+  background-size:
+    35px 35px,
+    35px 35px,
+    auto;
+}
+.geo-light .geo-canvas.leaflet-container {
+  background-color: #e8f1e7;
+  background-image:
+    linear-gradient(#9fbfb947 1px, transparent 1px), linear-gradient(90deg, #9fbfb947 1px, transparent 1px);
+}
+.geo-map:not(.geo-light) .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(1.7);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+.geo-map .route-controls {
+  border-radius: 4px;
+  background: #fff;
+  color: var(--deep);
+  right: 18px;
+  top: 18px;
+}
+.geo-map .km-pin {
+  display: grid;
+  place-items: center;
+  background: var(--deep);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 50%;
+  border: 1px solid #fff;
+}
+.tiles-switch,
+.pace-key,
+.tile-error {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  padding: 8px 11px;
+  background: #ffffffed;
+  color: var(--deep);
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px #0001;
+}
+.tile-error {
+  top: 55px;
+}
+.atlas-screen {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 650px;
+}
+.atlas-screen h2 {
+  font-size: 53px;
+  margin: 11px 0;
+}
+.atlas-screen p,
+.route-list small {
+  color: #c3dadf;
+  font-size: 13px;
+}
+.map-filter {
+  display: flex;
+  border: 1px solid #56727e;
+  padding: 4px;
+  background: #143447;
+  border-radius: 6px;
+  margin-block: 22px 33px;
+}
+.map-filter button {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 640;
+}
+.map-filter button[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--deep);
+}
+.atlas-index {
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+}
+.atlas-index button {
+  color: var(--lime);
+  font-size: 12px;
+}
+.route-list {
+  max-height: 490px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.route-list button {
+  width: 100%;
+  border-bottom: 1px solid #ffffff32;
+  text-align: left;
+  padding-block: 15px;
+  gap: 17px;
+}
+.route-list button:hover {
+  color: var(--lime);
+}
+.route-list span {
+  flex: 1;
+  min-width: 0;
+}
+.route-list b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.route-list .thumb {
+  width: 46px;
+  color: #1af5ae;
+}
+.route-list button:nth-child(3n + 1) .thumb {
+  color: var(--lime);
+}
+.route-list button:nth-child(3n + 2) .thumb {
+  color: #4cdfff;
+}
+.atlas-globe,
+.analysis-map,
+.compare-map {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+.atlas-globe > .geo-map,
+.analysis-map > .geo-map,
+.compare-map > .geo-map {
+  position: absolute;
+  inset: 0;
+}
+.geo-empty {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  align-content: center;
+  padding: 30px;
+  text-align: center;
+  height: 100%;
+  background: #092b3c;
+}
+.atlas-globe > .action-lime {
+  right: 20px;
+  bottom: 34px;
+}
+.heat-key {
+  position: absolute;
+  left: 21px;
+  bottom: 28px;
+  padding: 14px;
+  background: #032230ee;
+  min-width: 240px;
+  font-size: 10px;
+  border-radius: 5px;
+}
+.heat-key i,
+.pace-key i {
+  display: block;
+  background: linear-gradient(90deg, #148cff, #43ceff, #11d1ca, #1de7a4, #c4ff37);
+  height: 6px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+.heat-key span {
+  display: flex;
+  justify-content: space-between;
+  color: #c5dbe3;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+main.wrap {
+  overflow: visible;
+}
+#root {
+  overflow-x: clip;
+}
+.hero-art .geo-map .leaflet-control-attribution {
+  z-index: 1002;
+}
+.hero-art .geo-canvas {
+  background-color: transparent;
+  background-image:
+    linear-gradient(#85ede90d 1px, transparent 1px), linear-gradient(90deg, #85ede90d 1px, transparent 1px);
+}
+.geo-map .leaflet-control-attribution {
+  font-size: 10px;
+}
+.geo-map .leaflet-control-scale-line {
+  border-width: 1px;
+  font-size: 10px;
+}
+.geo-map .leaflet-bottom.leaflet-left {
+  bottom: 2px;
+  left: 8px;
+}
+.geo-map:not(.geo-light) .leaflet-control-scale-line {
+  background: var(--deep);
+  color: white;
+  border-color: white;
+  text-shadow: none;
+}
+.trend > svg {
+  overflow: visible;
+}
+.trend {
+  margin-bottom: 40px;
+}

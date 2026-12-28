@@ -5,6 +5,8 @@ import './index.css';
 import './responsive.css';
 import App from './App';
 import './team.css';
+import './atlas/atlas.css';
+import "./atlas/detail.css";
 import reportWebVitals from './reportWebVitals';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

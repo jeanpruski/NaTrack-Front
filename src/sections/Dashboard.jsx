@@ -1,105 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Flag, Footprints, Medal } from "lucide-react";
+import { Flag, Footprints, Medal } from "lucide-react";
 import dayjs from "dayjs";
 import { apiGet } from "../utils/api";
 import { capFirst } from "../utils/strings";
-import {
-  dateKey,
-  distanceLabel,
-  duration,
-  km,
-  plural,
-  sports,
-  statsFor,
-  types,
-  recordsFor,
-} from "../utils/appUtils";
+import { distanceLabel, duration, km, plural, sports, types, recordsFor } from "../utils/appUtils";
 import { PROGRESS_GOALS } from "../constants/dashboard";
-
-export function Calendar({ rows, period, onDay }) {
-  const first = dayjs(period.from || rows.at(-1)?.date).startOf("month");
-  const last = dayjs(period.to || rows[0]?.date).startOf("month");
-  const [month, setMonth] = useState(() => dayjs(rows[0]?.date || period.to || undefined).startOf("month"));
-  const byDay = useMemo(() => {
-    const groups = new Map();
-    for (const row of rows) {
-      if (!groups.has(row.date)) groups.set(row.date, []);
-      groups.get(row.date).push(row);
-    }
-    return groups;
-  }, [rows]);
-  return (
-    <section className="panel calendar">
-      <div className="panel-head">
-        <h2>
-          <CalendarDays />
-          {capFirst(month.format("MMMM YYYY"))}
-        </h2>
-        <div className="inline">
-          <button
-            className="icon-btn"
-            aria-label="Mois précédent"
-            disabled={!month.isAfter(first)}
-            onClick={() => {
-              setMonth(month.subtract(1, "month"));
-            }}
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <button
-            className="icon-btn"
-            aria-label="Mois suivant"
-            disabled={!month.isBefore(last)}
-            onClick={() => {
-              setMonth(month.add(1, "month"));
-            }}
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
-      </div>
-      <div className="days">
-        {["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"].map((day) => (
-          <small key={day}>{day}</small>
-        ))}
-        {Array.from({ length: month.daysInMonth() }, (_, i) => {
-          const date = dateKey(month.date(i + 1));
-          const events = byDay.get(date) || [];
-          const stats = statsFor(events);
-          const title = events.length
-            ? [
-                plural(events.length, "séance"),
-                stats.distanceCount && distanceLabel(stats.total),
-                stats.strength && `Renforcement · ${duration(stats.strength)}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : "Aucune séance";
-          return (
-            <button
-              key={date}
-              style={i === 0 ? { gridColumnStart: ((month.day() + 6) % 7) + 1 } : undefined}
-              title={title}
-              aria-label={`${dayjs(date).format("D MMMM")} · ${title}`}
-              disabled={!events.length}
-              aria-haspopup="dialog"
-              onClick={() => onDay(events)}
-            >
-              {i + 1}
-              <span>
-                {types
-                  .filter((type) => stats[type])
-                  .map((type) => (
-                    <i key={type} style={{ background: sports[type].color }} />
-                  ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 export function ProfileStats({ rows, profile, stats, token, revision, owner, byTime }) {
   const [shoe, setShoe] = useState(null);
@@ -130,7 +35,7 @@ export function ProfileStats({ rows, profile, stats, token, revision, owner, byT
       <div className="panel-head">
         <h2>
           <Medal />
-          Repères
+          Statistiques de la période
         </h2>
       </div>
       <div className="records">

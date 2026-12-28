@@ -15,19 +15,25 @@ export const parseRangeParam = (value) =>
 export function readRoute() {
   const params = new URLSearchParams(window.location.search);
   const requested = window.location.pathname.replace(/\/$/, "") || "/";
-  const path = /^\/user\/[^/]+$/.test(requested) || ["/events", "/activites", "/classement"].includes(requested)
-    ? requested : "/";
+  const path =
+    /^\/user\/[^/]+$/.test(requested) || ["/events", "/activites", "/classement"].includes(requested)
+      ? requested
+      : "/";
   return {
     path,
+    ...(path.startsWith("/user/") && ["calendrier", "carte"].includes(params.get("vue"))
+      ? { view: params.get("vue") }
+      : {}),
     mode: parseModeParam(params.get("mode")),
     range: parseRangeParam(params.get("range")),
   };
 }
 
-export function urlFor({ path, mode, range }) {
+export function urlFor({ path, mode, range, view }) {
   const params = new URLSearchParams();
   if (mode !== "all") params.set("mode", mode);
   if (range !== currentYear()) params.set("range", range);
+  if (path.startsWith("/user/") && view) params.set("vue", view);
   const search = params.toString();
   return path + (search ? "?" + search : "");
 }

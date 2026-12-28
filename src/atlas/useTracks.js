@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useState } from "react";
+import { apiGet } from "../utils/api";
+import { routePoints } from "../utils/routePoints";
+import { track } from "./geometry";
+
+const empty = new Map();
+
+// Les résumés publics ne contiennent jamais de référence externe. Les GPX saisis
+// à la main conservent le contrôle d'accès de la route de partage existante.
+export function useTracks(rows, token, owner, revision) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({});
+  const plan = useMemo(() => {
+    if (!token) return "";
+    const years = new Set(),
+      shared = [];
+    for (const row of rows) {
+      if (row.type === "strength") continue;
+      if (owner && row.strava_activity_id) years.add(row.date.slice(0, 4));
+      else if (Number(row.has_route)) shared.push(row.id);
+    }
+    return years.size || shared.length ? JSON.stringify({ years: [...years], shared }) : "";
+  }, [rows, token, owner]);
+  useEffect(() => {
+    if (!plan) {
+      setState({});
+      return;
+    }
+    const ctrl = new AbortController();
+    const { years, shared } = JSON.parse(plan);
+    const results = new Map();
+    const save = (id, points, elevation_m) => {
+      if (points?.length > 1)
+        results.set(String(id), { points, elevation_m, shape: track(points).sample(32) });
+    };
+    async function load() {
+      let error = "";
+      const tasks = [
+        ...years.map((year) => async () => {
+          const data = await apiGet("/me/route-previews?year=" + year, token, ctrl.signal);
+          for (const item of data) save(item.id, routePoints(item.polyline), item.elevation_m);
+        }),
+        ...shared.map((id) => async () => {
+          const data = await apiGet(
+            "/sessions/" + encodeURIComponent(id) + "/team-route",
+            token,
+            ctrl.signal,
+          );
+          save(id, data.points);
+        }),
+      ];
+      for (const task of tasks) {
+        if (ctrl.signal.aborted) return;
+        try {
+          await task();
+        } catch (e) {
+          error = e.message;
+        }
+      }
+      if (!ctrl.signal.aborted) setState({ token, plan, attempt, revision, results, error });
+    }
+    load();
+    return () => ctrl.abort();
+  }, [token, plan, attempt, revision]);
+  const active = !!plan && state.token === token && state.plan === plan;
+  const results = active ? state.results : empty;
+  const routes = useMemo(
+    () => rows.filter((r) => results.has(String(r.id))).map((r) => ({ ...r, ...results.get(String(r.id)) })),
+    [results, rows],
+  );
+  return {
+    routes,
+    results,
+    loading: !!plan && (!active || state.attempt !== attempt || state.revision !== revision),
+    error: active && state.error,
+    retry: () => setAttempt((a) => a + 1),
+  };
+}

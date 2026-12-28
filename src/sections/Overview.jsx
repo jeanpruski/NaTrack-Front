@@ -1,88 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  Clock3,
-  Gauge,
-  Route,
-  UsersRound,
-  ChartColumn,
-  ChevronDown,
-  CalendarDays,
-  Dumbbell,
-} from "lucide-react";
+import { ChartColumn, ChevronDown } from "lucide-react";
 import dayjs from "dayjs";
-import { duration, number, speed, sports, types, landTypes, distanceTypes, km } from "../utils/appUtils";
-
-export function Summary({ rows, stats, profile, byTime }) {
-  const average = rows.length ? Math.round(stats.seconds / rows.length) : 0;
-  const coverage =
-    stats.timedCount < rows.length
-      ? `Durée renseignée pour ${stats.timedCount} sur ${rows.length}`
-      : "Toutes les séances sont chronométrées";
-  return (
-    <section className="summary" aria-label="Bilan de la période">
-      <div className="summary-data">
-        <div className="summary-title">
-          {byTime ? (
-            <>
-              <Dumbbell size={19} />
-              Temps de renforcement
-            </>
-          ) : (
-            <>
-              <Route size={19} />
-              Distance totale
-            </>
-          )}
-        </div>
-        <div className="total">
-          {byTime ? (
-            stats.seconds ? (
-              duration(stats.seconds, true)
-            ) : (
-              "0 min"
-            )
-          ) : (
-            <>
-              {number(stats.total / 1000, stats.total < 1000 ? 3 : 2)} <span>km</span>
-            </>
-          )}
-        </div>
-        <div className="summary-stats">
-          <div>
-            <Activity />
-            <strong>{rows.length}</strong>
-            <span>Séance{rows.length !== 1 ? "s" : ""}</span>
-          </div>
-          <div title={coverage}>
-            <Clock3 />
-            <strong>{duration(byTime ? average : stats.seconds, true)}</strong>
-            <span>{byTime ? "Durée moyenne" : "Durée cumulée"}</span>
-          </div>
-          {profile && byTime ? (
-            <div>
-              <CalendarDays />
-              <strong>{stats.days.size}</strong>
-              <span>Jours actifs</span>
-            </div>
-          ) : profile ? (
-            <div title="Vitesse des courses, marches et nages chronométrées">
-              <Gauge />
-              <strong>{speed(stats.timedMeters, stats.distanceSeconds)}</strong>
-              <span>Vitesse moy.</span>
-            </div>
-          ) : (
-            <div>
-              <UsersRound />
-              <strong>{stats.athletes.size}</strong>
-              <span>{stats.athletes.size === 1 ? "Athlète actif" : "Athlètes actifs"}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
+import { duration, number, sports, types, landTypes, distanceTypes, km } from "../utils/appUtils";
 
 const units = { day: "Par jour", week: "Par semaine", month: "Par mois", year: "Par an" };
 
@@ -96,7 +15,7 @@ export function chartData(rows, period, unit, byTime = false) {
     bins.set(key, {
       key,
       label: cursor.format(
-        { day: "DD", week: "D MMM", month: from.year() === to.year() ? "MMM" : "MMM YY", year: "YYYY" }[unit]
+        { day: "DD", week: "D MMM", month: from.year() === to.year() ? "MMM" : "MMM YY", year: "YYYY" }[unit],
       ),
       title:
         (unit === "week" ? "Semaine du " : "") +
@@ -127,7 +46,7 @@ function VolumeBars({ data, shown, unit, byTime }) {
   const scale = 10 ** Math.floor(Math.log10(max / 4));
   const step = byTime
     ? [1, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1200, 1800, 3600, 7200, 18000, 36000].find(
-        (s) => s * 4 >= max
+        (s) => s * 4 >= max,
       ) || Math.ceil(max / 14400) * 3600
     : Math.ceil(max / (4 * scale)) * scale;
   const tick = (n) => {
@@ -149,8 +68,10 @@ function VolumeBars({ data, shown, unit, byTime }) {
           </div>
         ))}
         {data.map((d, index) => {
-          const label = visibleSports(d).map((key) => `${sports[key].label} ${format(d[key])}`).join(", ")
-            || (byTime ? "Aucune durée renseignée" : "Aucune distance");
+          const label =
+            visibleSports(d)
+              .map((key) => `${sports[key].label} ${format(d[key])}`)
+              .join(", ") || (byTime ? "Aucune durée renseignée" : "Aucune distance");
           return (
             <button
               key={d.key}
@@ -174,7 +95,7 @@ function VolumeBars({ data, shown, unit, byTime }) {
                         backgroundColor: sports[key].color,
                       }}
                     />
-                  )
+                  ),
               )}
               {index % stride === 0 && <small>{d.label}</small>}
             </button>
@@ -199,14 +120,14 @@ function VolumeBars({ data, shown, unit, byTime }) {
 
 export function VolumeChart({ rows, stats, period, mode, byTime }) {
   const [timeSelected, setTimeSelected] = useState(false);
-  const mixed = mode === "all" && stats.strength > 0 && stats.distanceCount > 0;
+  const mixed = !byTime && stats.timedCount > 0;
   const showTime = byTime || (mixed && timeSelected);
   const span = dayjs(period.to || rows[0]?.date).diff(
     dayjs(period.from || rows[rows.length - 1]?.date),
-    "day"
+    "day",
   );
   const options = Object.keys(units).filter(
-    (u) => ({ day: span < 95, week: span < 450, month: span > 31 && span < 3650, year: span > 365 })[u]
+    (u) => ({ day: span < 95, week: span < 450, month: span > 31 && span < 3650, year: span > 365 })[u],
   );
   const [picked, setPicked] = useState("");
   const unit = options.includes(picked)
@@ -219,8 +140,15 @@ export function VolumeChart({ rows, stats, period, mode, byTime }) {
           ? "year"
           : "month";
   const data = useMemo(() => chartData(rows, period, unit, showTime), [rows, period, unit, showTime]);
-  const shown = byTime ? ["strength"] : mode === "land" ? landTypes
-    : mode === "all" ? (showTime ? types : distanceTypes) : [mode];
+  const shown = byTime
+    ? ["strength"]
+    : mode === "land"
+      ? landTypes
+      : mode === "all"
+        ? showTime
+          ? types
+          : distanceTypes
+        : [mode];
   return (
     <section className="panel volume">
       <div className="panel-head">
