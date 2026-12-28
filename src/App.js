@@ -17,6 +17,8 @@ import { History } from "./components/History";
 import { Account, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
 import { NewsArchive } from "./sections/NewsArchive";
 
+const MIN_LOADER_MS = 1500;
+
 const titles = {
   "/": "L’équipe",
   "/activites": "Activités",
@@ -87,11 +89,24 @@ export default function App() {
   );
   const openProfile = (member) => go({ path: profilePath(member) });
 
-  // L’écran du document est déjà visible pendant le téléchargement de React.
+  // Le spinner peut être visible avant React. Le délai et les requêtes avancent en parallèle.
   const starting = archive ? !data.news.rows && !data.news.error : !error && (loading || data.personalLoading);
+  const [minimumElapsed, setMinimumElapsed] = useState(false);
   useEffect(() => {
-    if (!starting) document.getElementById("page-loader")?.remove();
-  }, [starting]);
+    let timer;
+    const frame = requestAnimationFrame(() => {
+      const paint = performance.getEntriesByName?.("first-contentful-paint", "paint")[0];
+      const elapsed = paint ? performance.now() - paint.startTime : 0;
+      timer = setTimeout(() => setMinimumElapsed(true), Math.max(0, Math.ceil(MIN_LOADER_MS - elapsed)));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, []);
+  useEffect(() => {
+    if (minimumElapsed && !starting) document.getElementById("page-loader")?.remove();
+  }, [minimumElapsed, starting]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
