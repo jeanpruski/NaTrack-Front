@@ -1,6 +1,6 @@
 # NaTrack
 
-Suivi de la course, de la marche, de la natation et du renforcement musculaire. L’accueil présente les huit dernières séances visibles et le classement des séances partagées. Par défaut, **Terrestre** regroupe la course et la marche sur tout l’historique. **Tous** inclut aussi la natation et le renforcement. Choisir un prénom pour ouvrir son tableau de bord ou **Mon bilan** pour retrouver son propre historique avec Strava. Les profils donnent accès au calendrier, à l’historique, aux repères de distance et à l’usure des chaussures de course.
+Suivi de la course, de la marche, de la natation et du renforcement musculaire. L’accueil présente les huit dernières séances visibles et le classement des séances partagées. Par défaut, **Tout** regroupe les quatre sports sur l’année en cours. **Terrestre** limite la vue à la course et à la marche. Le classement affiche les trois médailles puis le même anneau NaTrack pour tous les autres membres. Choisir un prénom pour ouvrir son tableau de bord ou **Mon bilan** pour retrouver son propre historique avec Strava. Les profils donnent accès au calendrier, à l’historique, aux repères de distance et à l’usure des chaussures de course.
 
 Aperçus avec données fictives · [Ordinateur](docs/preview/ordinateur.png) · [Mobile](docs/preview/mobile.png) · [Tracé GPS](docs/preview/trace.png) · [Tracé sur mobile](docs/preview/trace-mobile.png) · [Renforcement](docs/preview/renforcement.png) · [Renforcement sur mobile](docs/preview/renforcement-mobile.png)
 
@@ -25,7 +25,7 @@ Dans **Mon compte**, connecter Strava pour les nouvelles séances ou lancer une 
 
 Les [conditions de l’API Strava](https://www.strava.com/legal/api_policy) limitent la diffusion des données issues de l’API à l’athlète concerné. Le stockage dans MySQL et l’accord des membres ne constituent pas une dérogation de Strava.
 
-Dans **Ajouter → Renforcement** (« Renfo » sur mobile), saisir la date et la durée totale, repos compris. Le filtre **Renforcement** affiche les durées, le nombre de séances et le classement par temps cumulé. En vue **Tous**, le bouton **Durée** du graphique permet de comparer les quatre sports. Le renforcement contribue au temps total et aux jours actifs. Les moyennes de distance et de vitesse, les kilomètres et le suivi des chaussures conservent leurs sports respectifs.
+Dans **Ajouter → Renforcement** (« Renfo » sur mobile), saisir la date et la durée totale, repos compris. Le filtre **Renforcement** affiche les durées, le nombre de séances et le classement par temps cumulé. En vue **Tout**, le bouton **Durée** du graphique permet de comparer les quatre sports. Le renforcement contribue au temps total et aux jours actifs. Les moyennes de distance et de vitesse, les kilomètres et le suivi des chaussures conservent leurs sports respectifs.
 
 Strava synchronise les séances de musculation (`WeightTraining`) et les entraînements (`Workout`) en renforcement. La durée écoulée est prioritaire pour ce sport, avec le temps de déplacement en repli. Dans l’historique, **Détails → Actualiser la séance** permet de reprendre les valeurs de Strava.
 
@@ -59,7 +59,7 @@ Dans **Mon compte → Importer**, choisir le fichier `activities.csv` extrait de
 
 `CI=true npm test -- --watchAll=false --runInBand` exécute les tests. `npm run build` crée la version optimisée.
 
-Les routes sont `/`, `/activites`, `/classement`, `/user/:slug` et l’archive `/events`. Les liens acceptent `mode=land|all|run|walk|swim|strength` et `range=month|3m|6m|all|AAAA`. Le filtre propose les années avec au moins une séance visible pour le profil ou l’équipe et le sport sélectionnés, de la plus récente à la plus ancienne. Si l’année choisie ne contient plus de séance, la vue passe à tout l’historique.
+Les routes sont `/`, `/activites`, `/classement`, `/user/:slug` et l’archive `/events`. Les liens acceptent `mode=all|land|run|walk|swim|strength` et `range=month|3m|6m|all|AAAA`. Le filtre propose l’année en cours, même avant la première séance, et les autres années avec une activité visible pour le profil ou l’équipe et le sport sélectionnés. Une année devenue indisponible ramène à l’année en cours. Le choix explicite de tout l’historique est conservé dans le lien avec `range=all`.
 
 ### Partager un fichier avec l’équipe
 

@@ -83,7 +83,7 @@ export function Ranking({ rows, users, onProfile, onMore, user, mode, byTime, my
                   alt={`Rang ${member.rank}`}
                 />
               ) : (
-                member.rank || "–"
+                <img className="place-generic" src="/na-null.png" alt="" />
               )}
             </span>
             <span className="member">

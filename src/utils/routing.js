@@ -1,4 +1,4 @@
-import { filterModes } from "./appUtils";
+import { currentYear, filterModes } from "./appUtils";
 
 export const slug = (user) =>
   String(user.slug || user.name || user.id)
@@ -8,9 +8,9 @@ export const slug = (user) =>
     .replace(/^-+|-+$/g, "")
     .toLowerCase() || String(user.id);
 export const profilePath = (user) => `/user/${encodeURIComponent(slug(user))}`;
-export const parseModeParam = (value) => (filterModes.includes(value) ? value : "land");
+export const parseModeParam = (value) => (filterModes.includes(value) ? value : "all");
 export const parseRangeParam = (value) =>
-  /^(?:all|month|3m|6m|[1-9]\d{3})$/.test(value) ? value : "month";
+  /^(?:all|month|3m|6m|[1-9]\d{3})$/.test(value) ? value : currentYear();
 
 export function readRoute() {
   const params = new URLSearchParams(window.location.search);
@@ -20,14 +20,14 @@ export function readRoute() {
   return {
     path,
     mode: parseModeParam(params.get("mode")),
-    range: parseRangeParam(params.get("range") ?? "all"),
+    range: parseRangeParam(params.get("range")),
   };
 }
 
 export function urlFor({ path, mode, range }) {
   const params = new URLSearchParams();
-  if (mode !== "land") params.set("mode", mode);
-  if (range !== "all") params.set("range", range);
+  if (mode !== "all") params.set("mode", mode);
+  if (range !== currentYear()) params.set("range", range);
   const search = params.toString();
   return path + (search ? "?" + search : "");
 }

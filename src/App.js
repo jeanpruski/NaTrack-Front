@@ -5,7 +5,7 @@ import { useAppData } from "./hooks/useAppData";
 import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
 import { apiGet, apiJson } from "./utils/api";
-import { activityYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
+import { currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
 import { profilePath, readRoute, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
@@ -57,10 +57,7 @@ export default function App() {
     () => data.ownRows.filter((s) => matchesSport(s.type, mode)),
     [data.ownRows, mode]
   );
-  const years = useMemo(
-    () => [...new Set([...activityYears(matching), ...activityYears(ownMatching)])].sort().reverse(),
-    [matching, ownMatching]
-  );
+  const years = useMemo(() => filterYears(matching, ownMatching), [matching, ownMatching]);
   const period = useMemo(() => getPeriod(range), [range]);
   const { from, to } = period;
   const rows = useMemo(
@@ -90,6 +87,12 @@ export default function App() {
   );
   const openProfile = (member) => go({ path: profilePath(member) });
 
+  // L’écran du document est déjà visible pendant le téléchargement de React.
+  const starting = archive ? !data.news.rows && !data.news.error : !error && (loading || data.personalLoading);
+  useEffect(() => {
+    if (!starting) document.getElementById("page-loader")?.remove();
+  }, [starting]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.has("strava"))
@@ -117,7 +120,7 @@ export default function App() {
   }, [notice]);
   useEffect(() => {
     if (archive || loading || data.personalLoading || refreshing || error || (isProfile && !profile)) return;
-    if (/^\d{4}$/.test(range) && !years.includes(range)) go({ range: "all" }, true);
+    if (/^\d{4}$/.test(range) && !years.includes(range)) go({ range: currentYear() }, true);
   }, [archive, loading, data.personalLoading, refreshing, error, isProfile, profile, range, years, go]);
 
   const open = (kind, target = user, session = null) => setModal({ kind, target, session });

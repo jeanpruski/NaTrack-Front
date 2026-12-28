@@ -41,7 +41,7 @@ export function SportIcon({ type, size = 20 }) {
 }
 
 export function SportSwitch({ mode, onChange, all = true }) {
-  const label = (id) => id === "land" ? "Terrestre" : sports[id]?.label || "Tous";
+  const label = (id) => id === "land" ? "Terrestre" : sports[id]?.label || "Tout";
   return (
     <div className="sports" role="group" aria-label="Sport">
       {(all ? filterModes : types).map((id) => (

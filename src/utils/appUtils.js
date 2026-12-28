@@ -12,7 +12,7 @@ export const sports = {
 };
 export const types = Object.keys(sports);
 export const landTypes = ["run", "walk"];
-export const filterModes = ["land", "all", ...types];
+export const filterModes = ["all", "land", ...types];
 export const matchesSport = (type, mode) =>
   mode === "land" ? landTypes.includes(type) : mode === "all" ? types.includes(type) : type === mode;
 
@@ -158,6 +158,13 @@ export const dateKey = (date) => dayjs(date).format("YYYY-MM-DD");
 export function activityYears(rows) {
   const years = rows.map((row) => row.date.slice(0, 4)).filter((year) => /^[1-9]\d{3}$/.test(year));
   return [...new Set(years)].sort().reverse();
+}
+
+export const currentYear = () => String(new Date().getFullYear());
+
+export function filterYears(shared, personal) {
+  // En début d’année, ne pas basculer sur l’historique avant la première séance.
+  return [...new Set([currentYear(), ...activityYears(shared), ...activityYears(personal)])].sort().reverse();
 }
 
 export function getPeriod(range, now = dayjs()) {

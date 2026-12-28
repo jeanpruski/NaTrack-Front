@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import {
   activityYears,
+  filterYears,
   matchesSport,
   personalFeed,
   getPeriod,
@@ -65,9 +66,10 @@ test("les années proposées suivent les dates des activités, sans doublons ni 
   expect(getPeriod("2022")).toEqual({ label: "2022", from: "2022-01-01", to: "2022-12-31" });
 });
 
-test("les anciens liens de saison reviennent au mois en conservant le profil et le sport", () => {
+test("les anciens liens de saison reviennent à l’année en cours en conservant le profil et le sport", () => {
   window.history.replaceState({}, "", "/user/marie?mode=walk&range=season%3A2");
-  expect(urlFor(readRoute())).toBe("/user/marie?mode=walk&range=month");
+  expect(readRoute().range).toBe(String(new Date().getFullYear()));
+  expect(urlFor(readRoute())).toBe("/user/marie?mode=walk");
 });
 
 test("archives Strava en français, valeurs brutes, identifiants longs et durées en secondes", () => {
@@ -219,18 +221,32 @@ test("les courses incomplètes restent comptées sans fausser les vitesses", () 
   expect(readActivities(toCSV(rows)).rows).toEqual(rows);
 });
 
-test("l’accueil présente le fil complet et mémorise une sélection explicite du mois", () => {
-  window.history.replaceState({}, "", "/");
-  expect(readRoute().range).toBe("all");
-  expect(urlFor(readRoute())).toBe("/");
-  expect(urlFor({ ...readRoute(), range: "month" })).toBe("/?range=month");
-  window.history.replaceState({}, "", "/user/marie");
-  expect(readRoute().range).toBe("all");
+test("l’année par défaut change en janvier, même avant la première séance", () => {
+  jest.useFakeTimers();
+  try {
+    jest.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    window.history.replaceState({}, "", "/");
+    expect(readRoute().range).toBe("2026");
+    jest.setSystemTime(new Date(2027, 0, 1));
+    for (const path of ["/", "/activites", "/classement", "/user/marie"]) {
+      window.history.replaceState({}, "", path);
+      expect(readRoute()).toEqual({ path, mode: "all", range: "2027" });
+      expect(urlFor(readRoute())).toBe(path);
+    }
+    expect(filterYears([], [])).toEqual(["2027"]);
+    expect(filterYears([{ date: "2026-03-16" }], [{ date: "2024-01-02" }])).toEqual(["2027", "2026", "2024"]);
+    window.history.replaceState({}, "", "/?mode=land&range=all");
+    expect(readRoute()).toEqual({ path: "/", mode: "land", range: "all" });
+    expect(urlFor(readRoute())).toBe("/?mode=land&range=all");
+    expect(urlFor({ ...readRoute(), range: "month" })).toBe("/?mode=land&range=month");
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
-test("Terrestre est le filtre initial et conserve les sports et les liens explicites", () => {
+test("Tout est le filtre initial et Terrestre conserve les courses et marches", () => {
   window.history.replaceState({}, "", "/");
-  expect(readRoute()).toEqual({ path: "/", mode: "land", range: "all" });
+  expect(readRoute()).toEqual({ path: "/", mode: "all", range: String(new Date().getFullYear()) });
   expect(urlFor(readRoute())).toBe("/");
   const data = ["run", "walk", "swim", "strength"].map((type, i) => ({
     type, date: "2026-03-16", user_id: "a", distance: i === 3 ? 0 : (i + 1) * 1000, duration_s: 120

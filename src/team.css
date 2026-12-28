@@ -196,17 +196,17 @@ nav button[aria-current]::after { background: linear-gradient(90deg, #0ea5e9, #6
 }
 @media (min-width: 571px) and (max-width: 690px) {
   .filters .sports button { gap: 3px; font-size: 12px; }
-  .filters .sports button:first-child { flex: 1.25; }
+  .filters .sports button:nth-child(2) { flex: 1.25; }
 }
 @media (max-width: 570px) {
   .feed .panel-head { gap: 4px; }
-  .filters .sports { display: grid; grid-template-columns: 1.27fr .81fr 1fr 1fr 1.05fr .85fr; }
+  .filters .sports { display: grid; grid-template-columns: .81fr 1.27fr 1fr 1fr 1.05fr .85fr; }
   .filters .sports button { font-size: 10.5px; padding-inline: 1px; }
   .summary-data .total { font-size: clamp(32px, 9.5vw, 44px); }
   .summary-title { font-size: 12px; }
 }
 @media (max-width: 410px) {
-  .filters .sports { grid-template-columns: 1.3fr .8fr 1fr 1fr 1.1fr .9fr; }
+  .filters .sports { grid-template-columns: .8fr 1.3fr 1fr 1fr 1.1fr .9fr; }
   .filters .sports button { font-size: 10px; }
   .feed .panel-head h2 svg { display: none; }
 }

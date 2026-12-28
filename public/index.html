@@ -29,7 +29,15 @@
     <title>NaTrack</title>
   </head>
   <body>
-    <noscript>Active JavaScript pour utiliser NaTrack.</noscript>
+    <noscript>
+      <style>#page-loader { display: none; }</style>
+      Active JavaScript pour utiliser NaTrack.
+    </noscript>
+    <div id="page-loader" role="status" aria-label="Chargement de NaTrack">
+      <div class="loader-logo">
+        <img src="%PUBLIC_URL%/apple-touch-icon.png" alt="" width="96" height="96" />
+      </div>
+    </div>
     <div id="root"></div>
     <!--
       This HTML file is a template.
