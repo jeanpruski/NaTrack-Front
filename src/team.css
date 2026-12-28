@@ -70,8 +70,6 @@
 @media (min-width: 781px) and (max-width: 1020px) {
   .team-columns { grid-template-columns: minmax(0, 1.5fr) minmax(275px, 1fr); }
   .header-inner:has(.account) { gap: 14px; }
-  nav:has(button:nth-child(4)) { gap: 14px; }
-  nav:has(button:nth-child(4)) button svg { display: none; }
   .feed .log .log-row, .feed .log.time-only .log-row { grid-template-columns: minmax(0,1.8fr) 1fr 1fr auto; font-size: 13px; }
   .feed .log-row.labels, .feed .log .log-row time { display: none; }
   .feed .log.time-only .log-row { grid-template-columns: minmax(0, 1.7fr) 1fr auto; }
@@ -90,7 +88,6 @@
   .log.time-only .elapsed { text-align: right; }
 }
 @media (max-width: 570px) {
-  nav:has(button:nth-child(4)) button svg { display: none; }
   .feed .panel-head { flex-wrap: nowrap; gap: 4px; }
   .feed h2 { font-size: 16px; }
   .feed .log-row { min-height: 67px; }
@@ -307,7 +304,7 @@ nav button[aria-current]::after { background: linear-gradient(90deg, #0ea5e9, #6
   .feed .panel-head h2 svg { display: none; }
 }
 @media (max-width: 360px) {
-  .filters .sports { height: auto; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
+  .toolbar .filters .sports { height: auto; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
   .filters .sports button { flex-direction: row; font-size: 11px; height: 36px; gap: 4px; }
   .feed .panel-head h2 { font-size: 14px; }
   .recover-year input { width: 90px; }

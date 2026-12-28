@@ -1,9 +1,28 @@
 import React from "react";
-import { render, screen, within } from "@testing-library/react";
-import { Filters } from "./AppHeader";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { AppHeader, Filters } from "./AppHeader";
 import { Ranking } from "./GlobalDashboard";
 import { getPeriod } from "../utils/appUtils";
 import { readRoute } from "../utils/routing";
+
+test("le logo est le seul accès à l’accueil, avec ou sans connexion", () => {
+  const navigate = jest.fn();
+  const header = (path, user) => <AppHeader route={{ path }} navigate={navigate} user={user} />;
+  const { rerender } = render(header("/activites"));
+  const nav = within(screen.getByRole("navigation"));
+  const logo = screen.getByRole("button", { name: "Accueil NaTrack" });
+  expect(nav.getAllByRole("button").map((b) => b.textContent.trim())).toEqual(["Activités", "Classement"]);
+  expect(logo).not.toHaveAttribute("aria-current");
+  fireEvent.click(logo);
+  expect(navigate).toHaveBeenCalledWith({ path: "/" });
+  rerender(header("/", { id: "1", name: "Jean" }));
+  expect(logo).toHaveAttribute("aria-current", "page");
+  expect(nav.getAllByRole("button").map((b) => b.textContent.trim())).toEqual([
+    "Activités",
+    "Classement",
+    "Mon bilan",
+  ]);
+});
 
 test("les filtres commencent par Tout et l’année courante", () => {
   window.history.replaceState({}, "", "/");

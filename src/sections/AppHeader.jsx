@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ChevronDown,
   CircleUserRound,
-  UsersRound,
   LayoutDashboard,
   Moon,
   Plus,
@@ -17,7 +16,6 @@ import { profilePath } from "../utils/routing";
 import { getPeriod } from "../utils/appUtils";
 
 const nav = [
-  ["/", "Accueil", UsersRound],
   ["/activites", "Activités", Activity],
   ["/classement", "Classement", Trophy],
 ];
@@ -39,7 +37,12 @@ export function AppHeader({
   return (
     <header className="header">
       <div className="wrap header-inner">
-        <button onClick={() => navigate({ path: "/" })} className="brand" aria-label="Accueil NaTrack">
+        <button
+          className="brand"
+          aria-label="Accueil NaTrack"
+          aria-current={route.path === "/" ? "page" : undefined}
+          onClick={() => navigate({ path: "/" })}
+        >
           <img src="/big-logo.png" alt="NaTrack" />
         </button>
         <nav aria-label="Navigation principale">

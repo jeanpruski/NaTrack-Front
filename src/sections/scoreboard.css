@@ -1,4 +1,4 @@
-/* Vues collectives. La même ligne de départ suit les filtres de chaque page. */
+/* Bandeaux des pages Activités et Classement. */
 .scoreboard {
   position: relative;
   isolation: isolate;
@@ -46,14 +46,6 @@
   font-size: clamp(60px, 5.7vw, 86px);
   line-height: 0.97;
   letter-spacing: -0.012em;
-}
-.home-banner h1 {
-  font-size: clamp(72px, 6.65vw, 105px);
-  white-space: nowrap;
-}
-.home-banner h1 em {
-  color: var(--lime);
-  font-size: 0.52em;
 }
 .score-stats {
   display: flex;
@@ -529,9 +521,6 @@
   .score-title h1 {
     font-size: 52px;
   }
-  .home-banner h1 {
-    font-size: 66px;
-  }
   .score-stats dd {
     font-size: 22px;
   }
@@ -601,9 +590,6 @@
   }
   .score-title h1 {
     font-size: 48px;
-  }
-  .home-banner h1 {
-    font-size: 54px;
   }
   .score-title .eyebrow {
     font-size: 10px;
@@ -727,9 +713,6 @@
   }
   .score-title h1 {
     font-size: 43px;
-  }
-  .home-banner h1 {
-    font-size: 54px;
   }
   .results-banner .stadium {
     top: 12%;

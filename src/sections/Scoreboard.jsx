@@ -73,7 +73,6 @@ export function Medal({ rank }) {
 
 export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, onProfile }) {
   const ranking = path === "/classement";
-  const home = path === "/";
   const leaders = ranking ? ranked.filter((m) => m.rank && m.rank <= 3) : [];
   const sport = sports[mode]?.label || (mode === "land" ? "Terrestre" : "Tous les sports");
   const total = byTime ? (
@@ -86,7 +85,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, on
   const units = byTime ? "Durée" : "Distance";
   return (
     <section
-      className={"scoreboard " + (ranking ? "results-banner" : home ? "home-banner" : "activity-banner")}
+      className={"scoreboard " + (ranking ? "results-banner" : "activity-banner")}
       aria-label="Résumé de la sélection"
     >
       <Lanes />
@@ -95,7 +94,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, on
           <i className="marks" />
           {sport} <span>/</span> {period.label}
         </div>
-        <h1>{home ? total : ranking ? "Classement" : "Activités"}</h1>
+        <h1>{ranking ? "Classement" : "Activités"}</h1>
       </div>
       {ranking ? (
         <div className="podium">
@@ -116,22 +115,14 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, on
             <dt>{rows.length === 1 ? "Séance" : "Séances"}</dt>
             <dd>{number(rows.length)}</dd>
           </div>
-          {!home && (
-            <div>
-              <dt>{units} cumulée</dt>
-              <dd>{total}</dd>
-            </div>
-          )}
+          <div>
+            <dt>{units} cumulée</dt>
+            <dd>{total}</dd>
+          </div>
           {!byTime && (
             <div title={plural(stats.timedCount, "séance") + " avec durée"}>
               <dt>Durée cumulée</dt>
               <dd>{duration(stats.seconds, true)}</dd>
-            </div>
-          )}
-          {home && (
-            <div>
-              <dt>{stats.athletes.size === 1 ? "Sportif" : "Sportifs"}</dt>
-              <dd>{stats.athletes.size}</dd>
             </div>
           )}
         </dl>

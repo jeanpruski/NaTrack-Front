@@ -360,6 +360,7 @@ export default function App() {
         refreshing={refreshing}
       />
       <main className="wrap">
+        {home && <h1 className="sr-only">NaTrack · Activités récentes et classement</h1>}
         {reviewButton()}
         {isProfile && (
           <div className="profile-bar">
@@ -462,7 +463,7 @@ export default function App() {
                 </button>
               </p>
             )}
-            {!isProfile && (
+            {(journal || path === "/classement") && (
               <Scoreboard
                 path={path}
                 period={period}

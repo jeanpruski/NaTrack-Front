@@ -22,9 +22,10 @@ const props = {
   stats: statsFor(rows),
   ranked: rankingFor(users, rows),
 };
-test("les chiffres d’accueil gardent les distances sans durée et le temps de renforcement", () => {
-  render(<Scoreboard {...props} path="/" />);
-  expect(screen.getByRole("heading")).toHaveTextContent("7 km");
+test("le journal garde les distances sans durée et le temps de renforcement", () => {
+  render(<Scoreboard {...props} path="/activites" />);
+  expect(screen.getByRole("heading")).toHaveTextContent("Activités");
+  expect(screen.getByText("Distance cumulée").parentElement).toHaveTextContent("7 km");
   expect(screen.getByText("Durée cumulée").parentElement).toHaveTextContent("1 h 20");
   expect(screen.getByText("Séances").parentElement).toHaveTextContent("3");
 });
