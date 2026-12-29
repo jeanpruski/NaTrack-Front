@@ -22,6 +22,7 @@ const nav = [
 ];
 
 export function AppHeader({
+  notifications,
   route,
   navigate,
   user,
@@ -66,6 +67,7 @@ export function AppHeader({
           )}
         </nav>
         <div className="header-actions">
+          {notifications}
           <button
             className="icon-btn refresh"
             aria-label="Actualiser"
@@ -145,11 +147,18 @@ export function Filters({ route, navigate, years, period }) {
           value={route.range}
           onChange={(e) => navigate({ range: e.target.value }, true)}
         >
-          {["month", "3m", "6m", ...years, "all"].map((key) => (
-            <option key={key} value={key}>
-              {getPeriod(key).label}
-            </option>
-          ))}
+          {[
+            /^\d{4}-\d{2}$/.test(route.range) && route.range,
+            ...(route.view === "annuel" ? [] : ["month", "3m", "6m"]),
+            ...years,
+            "all",
+          ]
+            .filter(Boolean)
+            .map((key) => (
+              <option key={key} value={key}>
+                {getPeriod(key).label}
+              </option>
+            ))}
         </select>
       </label>
     </div>

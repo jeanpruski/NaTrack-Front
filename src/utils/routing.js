@@ -16,7 +16,7 @@ export function routeForUser(route, user) {
 }
 
 export const parseRangeParam = (value) =>
-  /^(?:all|month|3m|6m|[1-9]\d{3})$/.test(value) ? value : currentYear();
+  /^(?:all|month|3m|6m|[1-9]\d{3}(?:-(?:0[1-9]|1[0-2]))?)$/.test(value) ? value : currentYear();
 
 export function readRoute() {
   const params = new URLSearchParams(window.location.search);
@@ -27,7 +27,8 @@ export function readRoute() {
       : "/";
   return {
     path,
-    ...(path.startsWith("/user/") && ["calendrier", "carte"].includes(params.get("vue"))
+    ...(path.startsWith("/user/") &&
+    ["calendrier", "carte", "chemins", "villes", "lieu", "mensuel", "annuel"].includes(params.get("vue"))
       ? { view: params.get("vue") }
       : {}),
     mode: parseModeParam(params.get("mode")),

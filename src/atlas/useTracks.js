@@ -7,14 +7,14 @@ const empty = new Map();
 
 // Les résumés publics ne contiennent jamais de référence externe. Les GPX saisis
 // à la main conservent le contrôle d'accès de la route de partage existante.
-export function useTracks(rows, token, owner, revision, sharedProfile = null) {
+export function useTracks(rows, token, owner, revision, sharedProfile = null, history = rows) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({});
   const plan = useMemo(() => {
     if (!token) return "";
     const years = new Set(),
       shared = [];
-    for (const row of rows) {
+    for (const row of history) {
       if (row.type === "strength") continue;
       if (
         (owner && row.strava_activity_id) ||
@@ -24,7 +24,7 @@ export function useTracks(rows, token, owner, revision, sharedProfile = null) {
       } else if (Number(row.has_route)) shared.push(row.id);
     }
     return years.size || shared.length ? JSON.stringify({ years: [...years], shared, sharedProfile }) : "";
-  }, [rows, token, owner, sharedProfile]);
+  }, [history, token, owner, sharedProfile]);
   useEffect(() => {
     if (!plan) {
       setState({});
@@ -69,12 +69,19 @@ export function useTracks(rows, token, owner, revision, sharedProfile = null) {
   }, [token, plan, attempt, revision]);
   const active = !!plan && state.token === token && state.plan === plan;
   const results = active ? state.results : empty;
-  const routes = useMemo(
-    () => rows.filter((r) => results.has(String(r.id))).map((r) => ({ ...r, ...results.get(String(r.id)) })),
-    [results, rows],
+  const allRoutes = useMemo(
+    () =>
+      history.filter((r) => results.has(String(r.id))).map((r) => ({ ...r, ...results.get(String(r.id)) })),
+    [results, history],
   );
+  const routes = useMemo(() => {
+    if (history === rows) return allRoutes;
+    const visible = new Set(rows.map((r) => r.id));
+    return allRoutes.filter((r) => visible.has(r.id));
+  }, [rows, history, allRoutes]);
   return {
     routes,
+    allRoutes,
     results,
     loading: !!plan && (!active || state.attempt !== attempt || state.revision !== revision),
     error: active && state.error,

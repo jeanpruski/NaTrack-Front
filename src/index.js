@@ -10,6 +10,7 @@ import "./atlas/detail.css";
 import "./sections/scoreboard.css";
 import "./sections/account.css";
 import "./components/profile-photo.css";
+import "./atlas/explore.css";
 import reportWebVitals from './reportWebVitals';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

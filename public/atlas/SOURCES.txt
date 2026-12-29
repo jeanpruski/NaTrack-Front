@@ -1,0 +1,10 @@
+NaTrack — fonds de carte hors ligne
+
+Localités et quartiers : GeoNames, cities1000, CC BY 4.0
+https://download.geonames.org/export/dump/cities1000.zip
+https://creativecommons.org/licenses/by/4.0/
+Extrait du 29 décembre 2026. Colonnes sélectionnées, coordonnées arrondies au millième de degré et classement par latitude.
+
+Contours des pays : Natural Earth, domaine public, 1:50m Admin 0 Countries
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson
+Anneaux extérieurs simplifiés et coordonnées arrondies. Les limites sont indicatives.

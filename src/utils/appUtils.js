@@ -176,6 +176,7 @@ export function filterYears(shared, personal) {
 }
 
 export function getPeriod(range, now = dayjs()) {
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(range)) return getPeriod("month",dayjs(range+"-01"));
   let start = now.startOf("month");
   let end = now.endOf("month");
   let label = capFirst(now.format("MMMM YYYY"));

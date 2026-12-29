@@ -82,7 +82,7 @@ export function Bilan({ rows, stats, byTime, mode, period, gps, onMap, profile }
 }
 
 // Sans GPS, le motif reprend les volumes réels des dernières séances.
-function Signature({ rows, byTime }) {
+export function Signature({ rows, byTime }) {
   const values = rows
     .slice(0, 55)
     .reverse()

@@ -1,4 +1,5 @@
 import React, { createContext, lazy, Suspense, useState } from "react";
+export const PlaceLabels = createContext(null);
 export const MapPreference = createContext(null);
 export function MapSettings({ children }) {
   const preference = useState(false);

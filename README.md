@@ -19,7 +19,7 @@ L’API est dans le dépôt voisin `natrack-back`. Les deux dépôts se déploie
 
 ## Utilisation
 
-Le profil propose trois vues accessibles avec les mêmes filtres de période et de sport. Le bilan conserve les volumes par sport, les statistiques, les chaussures, le rythme et l’historique. La progression annuelle compare le cumul à la même date de l’année précédente. Les repères de course comparent, pour chaque distance, les meilleurs efforts mesurés par Strava et les séances de cette distance exacte quand aucun effort n’est fourni pour la séance. Si aucun chrono précis n’est disponible, une sortie proche peut apparaître avec sa distance réelle. Toucher un repère ouvre la séance et ses temps par distance. Les repères ne dépendent pas du chargement des tracés GPS.
+Les onglets Bilan, Calendrier, Explorer et Bilans utilisent les filtres de sport et de période du profil. Le bilan conserve les volumes par sport, les statistiques, les chaussures, le rythme et l’historique. La progression annuelle compare le cumul à la même date de l’année précédente. Les repères de course comparent, pour chaque distance, les meilleurs efforts mesurés par Strava et les séances de cette distance exacte quand aucun effort n’est fourni pour la séance. Si aucun chrono précis n’est disponible, une sortie proche peut apparaître avec sa distance réelle. Toucher un repère ouvre la séance et ses temps par distance. Les repères ne dépendent pas du chargement des tracés GPS.
 
 Le calendrier (`?vue=calendrier`) montre le tracé disponible ou le pictogramme du sport. Cliquer sur une journée pour sélectionner sa fiche, puis sur **Voir la séance**. Sur un téléphone, une touche ouvre directement la séance. Si plusieurs activités sont enregistrées le même jour, choisir celle à ouvrir.
 
@@ -34,6 +34,13 @@ La courbe suit la période et le sport. En vue **Tout** ou **Terrestre**, choisi
 Après connexion, les lignes du membre sont surlignées dans le fil et le classement. Dans **Mon bilan**, le bloc **Rythme hebdomadaire** suit les filtres de sport et de période. Les moyennes incluent toutes les semaines du lundi au dimanche touchées par la période, même partielles ou sans séance, jusqu’à aujourd’hui au plus tard. Pour tout l’historique, le calcul commence à la première séance visible. Le graphique compte les séances par jour de la semaine et souligne en vert les jours les plus fréquents. La meilleure série compte les semaines actives consécutives.
 
 L’historique est replié à l’ouverture de chaque bilan, même sans connexion. Cliquer sur **Historique** en bas de page pour consulter les séances. La liste reste ouverte pendant les changements de filtre sur le même profil.
+
+### Explorer et bilans
+
+- **Nouveaux chemins** compare chaque sortie aux tracés disponibles plus anciens du même sport, toutes années confondues. Le premier tracé constitue la référence. L’estimation échantillonne le parcours tous les 15 m environ, tolère 35 m de décalage et retient les portions nouvelles d’au moins 60 m. Les passages répétés au cours de la même sortie sont comptés selon la distance parcourue. La relecture suit la distance GPS à vitesse constante.
+- **Villes et pays** estime une seule ville par sortie avec la localité la plus souvent proche des points du tracé, à 20 km au maximum. Le pays est celui de la localité. Les secteurs regroupent les passages par zones d’environ 600 m, une fois par séance. Les positions et les noms sont indicatifs. Les calculs restent dans le navigateur et n’utilisent que les tracés autorisés. Les fichiers publics de référence sont indépendants des séances. Sources et licences dans [public/atlas/SOURCES.txt](public/atlas/SOURCES.txt), préparation avec `scripts/atlas.py`.
+- **Bilans** inclut toutes les séances visibles, même manuelles ou sans GPS. Les distances et durées proviennent de NaTrack. La variation compare le total à la période civile précédente. Le classement du mois porte sur les séances partagées. Les comparaisons de temps et d’allure utilisent les séances chronométrées.
+- La cloche affiche les 40 derniers encouragements reçus sur les séances publiques du compte connecté. L’API `GET /me/like-notifications` est relue chaque minute quand la page est visible. L’ouverture marque les identifiants comme lus sur ce navigateur et pour ce compte uniquement.
 
 ### Mon compte
 

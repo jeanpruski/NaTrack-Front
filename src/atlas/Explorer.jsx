@@ -4,10 +4,11 @@ import dayjs from "dayjs";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPinOff, RefreshCw } from "lucide-react";
 import { SportIcon } from "../components/Sport";
 import { dateKey, distanceLabel, duration, plural, speed, sports, statsFor, types } from "../utils/appUtils";
+import { groupLocations, localSpots } from "./geography";
 import { groupRoutes, thumbnail } from "./geometry";
 import { MapView } from "./MapView";
 
-function Trace({ points }) {
+export function Trace({ points }) {
   return (
     <svg viewBox="0 0 100 100" className="thumb" aria-hidden="true">
       <polyline
@@ -165,15 +166,47 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
   );
 }
 
-export function Atlas({ gps, onOpen, period, focus }) {
+export function Atlas({ gps, onOpen, period, focus, onDiscover, visit, explore }) {
   const { routes, loading, error, retry } = gps;
-  const [frequentFirst, setFrequentFirst] = useState(false);
+  const [frequentFirst, setFrequentFirst] = usePageState("frequent", false);
   const groups = useMemo(() => groupRoutes(routes, frequentFirst), [routes, frequentFirst]);
-  const [mode, setMode] = useState("heat");
-  const [id, setId] = useState(focus);
+  const [mode, setMode] = usePageState("mapMode", "heat");
+  const [id, setId] = usePageState("routeId", focus);
   const selected = groups.find((g) => g.some((r) => r.id === id));
   const shown = selected || routes;
   const [limit, setLimit] = useState(15);
+  const { locations, nearest } = explore;
+  const place = useMemo(() => {
+    if (!nearest || !routes.length) return null;
+    const city = groupLocations(routes, locations).find(
+      (c) => c.id === locations.get(String(routes[0].id))?.id,
+    );
+    if (!city) return null;
+    const best = localSpots(city, nearest).find((spot) => spot.rows.includes(routes[0]));
+    return (
+      best && {
+        ...best,
+        name:
+          best.name.startsWith("Secteur") || best.name === "Centre"
+            ? city.name + " · " + best.name
+            : best.name,
+      }
+    );
+  }, [nearest, locations, routes]);
+  const pins =
+    mode === "heat" && !selected && place && place.rows.length > 1
+      ? [
+          {
+            title: "Explorer cette ville",
+            point: place.point,
+            value: place.name,
+            label: plural(place.rows.length, "passage"),
+            callout: true,
+            size: 18,
+            action: () => visit("lieu", routes[0].id),
+          },
+        ]
+      : undefined;
   return (
     <section className="atlas-screen">
       <aside>
@@ -183,6 +216,11 @@ export function Atlas({ gps, onOpen, period, focus }) {
         </div>
         <h2>Carte GPS</h2>
         <p>{loading ? "Chargement des tracés…" : plural(routes.length, "tracé") + " GPS"}</p>
+        {shown.length > 0 && (
+          <button className="inline atlas-discover" onClick={() => onDiscover(shown[0].id)}>
+            Nouveaux chemins du {dayjs(shown[0].date).format("D MMM")} <ArrowUpRight size={15} />
+          </button>
+        )}
         <div className="map-filter">
           {[
             ["heat", "Fréquence"],
@@ -259,6 +297,7 @@ export function Atlas({ gps, onOpen, period, focus }) {
           <>
             <MapView
               rows={shown}
+              markers={pins}
               mode={mode}
               focusLatest={!selected}
               onClearSelection={selected && routes.length > 1 ? () => setId(null) : undefined}

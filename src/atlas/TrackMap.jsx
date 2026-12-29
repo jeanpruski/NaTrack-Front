@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Globe2, LocateFixed, Map, Minus, Plus } from "lucide-react";
-import { MapPreference } from "./MapView";
+import { PlaceLabels, MapPreference } from "./MapView";
 import { heatLines, track } from "./geometry";
 
 const heat = ["#148cff", "#43ceff", "#11d1ca", "#1de7a4", "#6ff677", "#c4ff37"];
@@ -18,7 +18,7 @@ const RouteCanvas = L.Canvas.extend({
   },
 });
 
-function paint(layer, rows, mode, series, selection) {
+function paint(layer, rows, mode, series, selection, portions, accent) {
   function stroke(points, color, weight = 4, opacity = 1) {
     return L.polyline(points, { color, weight, opacity, interactive: false, smoothFactor: 0.6 }).addTo(layer);
   }
@@ -32,7 +32,29 @@ function paint(layer, rows, mode, series, selection) {
       interactive: false,
     }).addTo(layer);
   }
-  if (mode === "heat") {
+  if (mode === "places") return;
+  if (mode === "discover") {
+    stroke(rows[0].points, "#001829", 10);
+    stroke(rows[0].points, "#129fff", 5);
+    for (const part of portions) {
+      stroke(part.points, "#bafb42", 15, 0.17);
+      stroke(part.points, "#bafb42", 7);
+      dot(part.points[0], "#162e33", 4);
+      dot(part.points.at(-1), "#162e33", 4);
+    }
+  } else if (mode === "city") {
+    rows.forEach((row, i) => stroke(row.points, i % 2 ? "#007bea" : "#00a47c", 3.25, 0.78));
+    if (accent) {
+      L.circle(accent, {
+        radius: 300,
+        color: "#053044",
+        weight: 2,
+        fillColor: "#acff31",
+        fillOpacity: 0.35,
+        interactive: false,
+      }).addTo(layer);
+    }
+  } else if (mode === "heat") {
     heatLines(rows).forEach((bucket, i) => {
       if (!bucket.length) return;
       stroke(bucket, heat[i], 10 + i * 1.5, 0.1);
@@ -109,11 +131,16 @@ export default function TrackMap({
   compact = false,
   focusLatest = false,
   onClearSelection,
+  markers,
+  portions,
+  accent,
+  zoomArea,
   label = "Carte des parcours GPS",
 }) {
   const box = useRef(null),
     instance = useRef(null),
     fit = useRef(null);
+  const labels = useContext(PlaceLabels)?.labels;
   const [streets, setStreets] = useContext(MapPreference);
   const expandOnReturn = useRef(false);
   const canExpand = (focusLatest && rows.length > 1) || !!onClearSelection;
@@ -157,21 +184,41 @@ export default function TrackMap({
       map.invalidateSize();
       const narrow = map.getSize().x < 770;
       const atlas = focusLatest && !compact;
+      const bubbleMap = mode === "places";
+      const extra = bubbleMap || mode === "discover" || mode === "city";
       map.fitBounds(bounds, {
         animate: false,
-        paddingTopLeft: atlas ? [38, narrow ? 130 : 60] : compact ? [16, 16] : [38, 38],
-        paddingBottomRight: atlas ? [60, narrow ? 68 : 110] : compact ? [16, 16] : [38, 38],
-        maxZoom: 17,
+        paddingTopLeft: atlas
+          ? [38, narrow ? 130 : 60]
+          : compact
+            ? [16, 16]
+            : extra
+              ? [narrow ? 44 : 78, mode === "discover" ? 110 : 84]
+              : [38, 38],
+        paddingBottomRight: atlas
+          ? [60, narrow ? 68 : 110]
+          : compact
+            ? [16, 16]
+            : extra
+              ? [narrow ? 78 : 94, mode === "discover" ? 114 : 101]
+              : [38, 38],
+        maxZoom: mode === "places" ? 10 : 17,
       });
     };
     // La liste change de hauteur quand on quitte un parcours isolé. Le
     // ResizeObserver doit conserver le cadrage demandé par le bouton.
     fit.current = (showAll) => {
       if (showAll === undefined && activeBounds) return frame(activeBounds);
-      frame(focusLatest && !showAll ? areas[0] : all);
+      frame(
+        zoomArea && showAll === undefined
+          ? L.latLngBounds(zoomArea)
+          : focusLatest && !showAll
+            ? areas[0]
+            : all,
+      );
     };
     // Quand un parcours était isolé, attendre le réaffichage des autres avant le cadrage.
-    fit.current(expandOnReturn.current);
+    fit.current(expandOnReturn.current || undefined);
     expandOnReturn.current = false;
     if (!focusLatest || compact || areas.length < 2) return;
 
@@ -199,18 +246,132 @@ export default function TrackMap({
       map.off("zoomend", showLocations);
       locations.remove();
     };
-  }, [rows, compact, focusLatest]);
+  }, [rows, compact, focusLatest, mode, zoomArea]);
+  useEffect(() => {
+    if (!markers) return;
+    const map = instance.current,
+      layer = L.layerGroup().addTo(map);
+    const pins = markers.map((item) => {
+      const box = document.createElement("span");
+      const bubble = document.createElement("b");
+      const caption = document.createElement("span");
+      bubble.textContent = item.value;
+      caption.textContent = item.label || "";
+      box.append(bubble, caption);
+      const size = item.size || 32;
+      const pin = L.marker(item.point, {
+        title: item.title,
+        alt: item.title,
+        icon: L.divIcon({
+          className: item.callout ? "atlas-callout" : "atlas-pin" + (item.active ? " on" : ""),
+          html: box,
+          iconSize: [size, size],
+        }),
+        zIndexOffset: item.active ? 1000 : 0,
+      }).on("click", item.action);
+      return { pin, item, size, caption };
+    });
+    const layout = () => {
+      const used = [];
+      const positions = pins.map(({ item }) => map.latLngToContainerPoint(item.point));
+      for (const [index, { pin, item, size, caption }] of pins.entries()) {
+        const point = positions[index];
+        const hidden =
+          (item.callout && map.getZoom() < 10) ||
+          used.some((p) => p.distanceTo(point) < (map.getSize().x < 480 ? size * 0.82 + 7 : size + 20));
+        if (hidden) layer.removeLayer(pin);
+        else {
+          used.push(point);
+          if (mode === "places") {
+            const below = positions.some(
+              (p) => p.y > point.y && p.y - point.y < size + 42 && Math.abs(p.x - point.x) < 65,
+            );
+            caption.className = below ? (point.x > map.getSize().x / 2 ? "label-left" : "label-right") : "";
+          }
+          if (!layer.hasLayer(pin)) layer.addLayer(pin);
+        }
+      }
+    };
+    layout();
+    map.on("zoomend", layout);
+    return () => {
+      map.off("zoomend", layout);
+      layer.remove();
+    };
+  }, [markers, mode, compact]);
+  useEffect(() => {
+    if (!labels || streets || mode === "single") return;
+    const map = instance.current,
+      layer = L.layerGroup().addTo(map);
+    const pane = map.getPane("localNames") || map.createPane("localNames");
+    pane.style.zIndex = 310;
+    pane.style.pointerEvents = "none";
+    const show = () => {
+      layer.clearLayers();
+      const box = map.getBounds();
+      const used = (markers || []).map((m) => map.latLngToContainerPoint(m.point));
+      const size = map.getSize();
+      for (const town of labels(
+        [box.getSouth(), box.getWest(), box.getNorth(), box.getEast()],
+        map.getZoom(),
+      )) {
+        const point = map.latLngToContainerPoint(town.point);
+        if (point.x < 55 || point.x > size.x - 55 || point.y < 32 || point.y > size.y - 32) continue;
+        if (used.some((p) => Math.abs(p.x - point.x) < 128 && Math.abs(p.y - point.y) < 55)) continue;
+        used.push(point);
+        const caption = document.createElement("span");
+        caption.textContent = town.name;
+        const icon = L.divIcon({ className: "atlas-offline-label", html: caption, iconSize: [120, 20] });
+        L.marker(town.point, { pane: "localNames", icon, interactive: false, keyboard: false }).addTo(layer);
+      }
+    };
+    show();
+    map.on("moveend", show);
+    return () => {
+      map.off("moveend", show);
+      layer.remove();
+    };
+  }, [labels, mode, markers, streets, compact]);
+  const world = mode === "places" && !streets;
+  useEffect(() => {
+    if (!world) return;
+    const ctrl = new AbortController();
+    let layer;
+    fetch("/atlas/world-v1.json", { signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((shapes) => {
+        if (ctrl.signal.aborted) return;
+        layer = L.polygon(
+          shapes.map((ring) => [ring]),
+          { color: "#598892", weight: 1.1, fillColor: "#197563", fillOpacity: 0.24, interactive: false },
+        ).addTo(instance.current);
+      })
+      .catch(() => {});
+    return () => {
+      ctrl.abort();
+      layer?.remove();
+    };
+  }, [world, compact]);
   useEffect(() => {
     const map = instance.current;
     const layer = L.layerGroup().addTo(map);
-    paint(layer, rows, mode, series, selection);
+    paint(layer, rows, mode, series, selection, portions, accent);
     return () => {
       layer.remove();
     };
-  }, [rows, mode, series, selection, compact]);
+  }, [rows, mode, series, selection, compact, portions, accent]);
+  const movingPin = useRef(null);
   useEffect(() => {
-    if (!cursor) return;
-    const pin = L.circleMarker(cursor, {
+    if (!cursor) {
+      movingPin.current?.remove();
+      movingPin.current = null;
+      return;
+    }
+    if (movingPin.current && instance.current.hasLayer(movingPin.current)) {
+      movingPin.current.setLatLng(cursor);
+      return;
+    }
+    movingPin.current = L.circleMarker(cursor, {
       radius: 8,
       color: "white",
       weight: 3,
@@ -218,9 +379,6 @@ export default function TrackMap({
       fillOpacity: 1,
       interactive: false,
     }).addTo(instance.current);
-    return () => {
-      pin.remove();
-    };
   }, [cursor, compact]);
   useEffect(() => {
     if (!streets) return;
@@ -239,7 +397,11 @@ export default function TrackMap({
     };
   }, [streets, compact]);
   return (
-    <div className={"geo-map" + (compact ? " compact" : "") + (mode === "single" ? " geo-light" : "")}>
+    <div
+      className={
+        "geo-map" + (compact ? " compact" : "") + (mode === "single" || mode === "city" ? " geo-light" : "")
+      }
+    >
       <div ref={box} className="geo-canvas" role="region" aria-label={label} />
       {!compact && (
         <>

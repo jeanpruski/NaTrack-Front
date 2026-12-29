@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import dayjs from "dayjs";
 import {
   ArrowLeft,
+  BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
   Map as MapIcon,
@@ -37,10 +38,12 @@ import { Account } from "./sections/Account";
 import { DeleteSession, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
 import { MemberAccount, StravaInvite } from "./sections/MemberAccount";
 import { Bilan, Progression } from "./atlas/Bilan";
-import { TravelCalendar, Atlas } from "./atlas/Explorer";
+import { TravelCalendar } from "./atlas/Explorer";
 import { ActivityRoute } from "./atlas/Analysis";
 import { MapSettings } from "./atlas/MapView";
 import { useTracks } from "./atlas/useTracks";
+import { LikeInbox } from "./components/LikeInbox";
+import { Exploration } from "./atlas/Exploration";
 import { NewsArchive } from "./sections/NewsArchive";
 
 const MIN_LOADER_MS = 1500;
@@ -74,7 +77,10 @@ export default function App() {
   const [pending, setPending] = useState(new Set());
   const [newsFilter, setNewsFilter] = useState("all");
   const { path, mode, range, view } = route;
-  const [focusRoute, setFocusRoute] = useState(null);
+  const focusRoute = window.history.state?.page?.focus;
+  const notification = useRef(null);
+  const reports = view === "mensuel" || view === "annuel";
+  const explorer = ["carte","chemins","villes","lieu"].includes(view);
   const isProfile = path.startsWith("/user/");
   const archive = path === "/events";
   const home = path === "/";
@@ -95,7 +101,12 @@ export default function App() {
     [data.ownRows, mode],
   );
   const years = useMemo(() => filterYears(matching, ownMatching), [matching, ownMatching]);
-  const period = useMemo(() => getPeriod(range), [range]);
+  const period = useMemo(() => {
+    const result=getPeriod(range);
+    // Inclure le mois de départ entier sur une fenêtre glissante.
+    if(view==="mensuel" && ["3m","6m"].includes(range)) result.from=result.from.slice(0,7)+"-01";
+    return result;
+  }, [range, view]);
   const { from, to } = period;
   const rows = useMemo(
     () => (from ? matching.filter((s) => s.date >= from && s.date <= to) : matching),
@@ -119,10 +130,14 @@ export default function App() {
     [home, path, users, rows, byTime],
   );
   const go = useCallback(
-    (next, replace = false) => {
+    (next, replace = false, page = undefined) => {
       const target = { ...selection, ...next };
       if (next.path && next.view === undefined) delete target.view;
-      setFocusRoute(null);
+      if (target.view === "lieu" && page?.focus == null) target.view="villes";
+      notification.current = null;
+      if (target.view === "annuel" && target.range !== "all" && !/^\d{4}$/.test(target.range)) {
+        target.range = /^\d{4}-/.test(target.range) ? target.range.slice(0,4) : currentYear();
+      }
       const { history } = window;
       const href = urlFor(target);
       if (href === urlFor(selection)) {
@@ -141,7 +156,7 @@ export default function App() {
           },
           "",
         );
-        history.pushState({ internal: true }, "", href);
+        history.pushState({ internal: true, page }, "", href);
       }
       setSelection(target);
       setModal(null);
@@ -204,7 +219,7 @@ export default function App() {
     window.history.replaceState(window.history.state, "", urlFor(readRoute()));
     const onPop = (event) => {
       restore.current = event.state || {};
-      setFocusRoute(null);
+      notification.current = null;
       setSelection(readRoute());
       setModal(null);
     };
@@ -256,6 +271,21 @@ export default function App() {
     const member = session.strava_activity_id ? user : profile || users.find((u) => u.id === session.user_id);
     if (member) open("route", member, session);
   };
+  const openNotification = ({ session_id, date, type }) => {
+    const row = own && sessions.find(r=>r.id===session_id);
+    if(row) return showActivity(row);
+    go({path:profilePath(user),mode:type,range:date.slice(0,4)});
+    notification.current={id:session_id,owner:String(user.id)};
+    refresh();
+  };
+  useLayoutEffect(()=>{
+    if(!notification.current || starting || refreshing || !own) return;
+    const {id,owner} = notification.current;
+    notification.current=null;
+    const row=sessions.find(r=>r.id===id && r.user_id===owner);
+    if(row)setModal({kind:"route",target:user,session:row});
+    else setNotice("Cette séance n’est plus disponible.");
+  },[starting,refreshing,own,sessions,user]);
   useLayoutEffect(() => {
     if (!restore.current || starting) return;
     const { scroll, activity } = restore.current;
@@ -289,12 +319,14 @@ export default function App() {
     own || routeOwner,
     sharedProfile ? access.revision : revision,
     sharedProfile,
+    profile && (view === "chemins" || reports) ? matching : undefined,
   );
   const mapAvailable =
     own ||
     !!sharedProfile ||
     (token && user?.tracker_active !== false && rows.some((r) => Number(r.has_route)));
-  const overview = profile && view !== "calendrier" && (view !== "carte" || !mapAvailable);
+  const overview = profile && view !== "calendrier" && !reports && !(explorer && mapAvailable);
+  const visit = (view,focus,rangeOverride=range) => go({view,range:rangeOverride},false,{focus});
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
   const editableRoute = viewingRoute && canChangeSession(user, routeSession) &&
@@ -382,6 +414,7 @@ export default function App() {
         navigate={go}
         user={user}
         gpsCount={access.count}
+        notifications={user?.tracker_active && token ? <LikeInbox key={user.id} {...{user,token,revision}} onOpen={openNotification}/> : null}
         onAccount={() => open(user ? "account" : "login")}
         onPersonal={() => openProfile(user)}
         onAdd={() => open("add", canEdit ? profile : user)}
@@ -412,11 +445,14 @@ export default function App() {
                     Calendrier
                   </button>
                   {mapAvailable && (
-                    <button aria-pressed={view === "carte"} onClick={() => go({ view: "carte" })}>
+                    <button aria-pressed={explorer} onClick={() => go({ view: "carte" })}>
                       <MapIcon size={16} />
-                      Carte GPS
+                      Explorer
                     </button>
                   )}
+                  <button aria-pressed={reports} onClick={() => go({view:"mensuel"})}>
+                    <BookOpen size={16}/> Bilans
+                  </button>
                 </div>
                 {!own && <RouteRequest access={access} member={profile} />}
                 {canEdit && (
@@ -545,8 +581,10 @@ export default function App() {
                 onDay={showDay}
               />
             )}
-            {profile && view === "carte" && mapAvailable && (
-              <Atlas key={urlFor(route)} {...{ gps, period }} focus={focusRoute} onOpen={showActivity} />
+            {profile && ((mapAvailable && explorer) || reports) && (
+              <Exploration key={urlFor(route)} {...{gps,period,view,rows,matching,mode,visit,users,revision,own}}
+                token={user?.tracker_active ? token : ""}
+                focus={focusRoute} onOpen={showActivity} onDay={showDay} onProfile={openProfile}/>
             )}
             {path === "/classement" && <Ranking {...rankingProps} />}
             {overview && (
@@ -616,8 +654,7 @@ export default function App() {
                   onMap={
                     profile && view !== "carte" && mapAvailable && gps.results.has(String(routeSession.id))
                       ? () => {
-                          go({ view: "carte" });
-                          setFocusRoute(routeSession.id);
+                          visit("carte",routeSession.id);
                         }
                       : null
                   }
