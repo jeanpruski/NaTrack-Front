@@ -45,7 +45,7 @@ export function AppHeader({
           className="brand"
           aria-label="Accueil NaTrack"
           aria-current={route.path === "/" ? "page" : undefined}
-          onClick={() => navigate({ path: "/" })}
+          onClick={() => navigate({ path: "/", mode: null })}
         >
           <img src="/big-logo.png" alt="NaTrack" />
         </button>

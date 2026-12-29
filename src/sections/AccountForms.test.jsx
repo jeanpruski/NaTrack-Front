@@ -116,3 +116,13 @@ test("la confirmation est vérifiée localement et le formulaire est vidé aprè
   expect(props.onSaved).toHaveBeenCalledWith({ token: "rotated" });
   expect(screen.getByLabelText("Nouveau mot de passe")).toHaveValue("");
 });
+
+test.each([["all", "Tout"], ["land", "Terrestre"]])("le profil mémorise le filtre %s", async (value, label) => {
+  const edited = { ...user, preferred_sport: value };
+  apiJson.mockResolvedValueOnce({ user: edited });
+  render(<ProfileForm {...props} user={edited} />);
+  expect(screen.getByRole("combobox", { name: "Sport par défaut" })).toHaveDisplayValue(label);
+  click("Enregistrer le profil");
+  expect(await screen.findByRole("status")).toHaveTextContent("Profil enregistré");
+  expect(apiJson).toHaveBeenCalledWith("PUT", "/me/profile", { name: user.name, preferred_sport: value }, "test");
+});

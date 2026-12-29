@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Camera, Check, Footprints } from "lucide-react";
 import { apiGet, apiJson } from "../utils/api";
-import { dateKey, km, sports } from "../utils/appUtils";
+import { dateKey, filterModes, km, sports } from "../utils/appUtils";
 import { ProfilePhoto } from "../components/ProfilePhoto";
 import { profilePhoto } from "../utils/profilePhoto";
 
@@ -37,7 +37,7 @@ function useSave({ token, onSaved, run }, section) {
 export function ProfileForm(props) {
   const { user } = props;
   const [name, setName] = useState(user.name);
-  const [sport, setSport] = useState(sports[user.preferred_sport] ? user.preferred_sport : "run");
+  const [sport, setSport] = useState(filterModes.includes(user.preferred_sport) ? user.preferred_sport : "all");
   const [photo, setPhoto] = useState(user.avatar || null);
   const [processing, setProcessing] = useState(false);
   const chooser = useRef(null);
@@ -136,6 +136,8 @@ export function ProfileForm(props) {
         <label>
           Sport par défaut
           <select value={sport} onChange={(e) => setSport(e.target.value)}>
+            <option value="all">Tout</option>
+            <option value="land">Terrestre</option>
             {Object.entries(sports).map(([key, { label }]) => (
               <option key={key} value={key}>
                 {label}
@@ -145,8 +147,8 @@ export function ProfileForm(props) {
         </label>
       </div>
       <p>
-        Ton sport par défaut est sélectionné sur toutes les pages quand tu es connecté. Tu peux changer
-        le filtre à tout moment sans modifier ton profil.
+        L’accueil s’ouvre sur « Tout ». Ce choix s’applique aux autres pages quand tu es connecté.
+        « Terrestre » regroupe la course et la marche.
       </p>
       <div className="settings-save">
         {notice}

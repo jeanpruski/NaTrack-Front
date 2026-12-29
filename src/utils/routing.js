@@ -25,9 +25,9 @@ export function profileModes(rows, { from, to }, supported = types) {
 
 export const explorerModes = (routes, period) => profileModes(routes, period, distanceTypes);
 
-// Sans filtre dans le lien, la sélection suit le compte, même après une connexion ou une déconnexion.
+// Les filtres explicites restent prioritaires, y compris sur un lien vers l’accueil.
 export function routeForUser(route, user) {
-  const mode = route.mode ?? parseModeParam(user?.preferred_sport) ?? "all";
+  const mode = route.mode ?? (route.path === "/" ? "all" : parseModeParam(user?.preferred_sport) ?? "all");
   return { ...route, mode: isExplorerView(route.view) && mode === "strength" ? "all" : mode };
 }
 

@@ -276,12 +276,12 @@ test("l’année par défaut change en janvier, même avant la première séance
   }
 });
 
-test("chaque page suit le sport du compte si disponible et garde son URL neutre", () => {
+test("l’accueil démarre sur Tout et les autres pages suivent le sport du compte", () => {
   for (const href of ["/", "/activites", "/classement", "/user/marie", "/user/marie?vue=calendrier", "/user/marie?vue=carte"]) {
     window.history.replaceState({}, "", href);
     const selection = readRoute();
-    for (const sport of ["run", "walk", "swim", "strength"]) {
-      const expected = selection.view === "carte" && sport === "strength" ? "all" : sport;
+    for (const sport of ["all", "land", "run", "walk", "swim", "bike", "strength"]) {
+      const expected = href === "/" || (selection.view === "carte" && sport === "strength") ? "all" : sport;
       expect(routeForUser(selection, { preferred_sport: sport }).mode).toBe(expected);
     }
     expect(routeForUser(selection, null).mode).toBe("all");
@@ -302,7 +302,7 @@ test("lien partagé, filtre Tout explicite et navigation priment sur la préfér
     expect(routeForUser(readRoute(), user).mode).toBe(mode);
   }
   window.history.replaceState({}, "", "/?mode=invalide");
-  expect(routeForUser(readRoute(), user).mode).toBe("walk");
+  expect(routeForUser(readRoute(), user).mode).toBe("all");
   expect(urlFor(readRoute())).toBe("/");
 });
 

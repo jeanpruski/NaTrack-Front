@@ -119,7 +119,7 @@ export function DeleteSession({ target, session, run, remove, cancel }) {
 
 export function SessionForm({ run, session, mode, target, owner = true, save, remove }) {
   const [type, setType] = useState(
-    session?.type || (sports[mode] ? mode : target.preferred_sport || "run")
+    session?.type || [mode, target.preferred_sport].find((sport) => sports[sport]) || "run"
   );
   const [unit, setUnit] = useState(type === "swim" ? "m" : "km");
   const [distance, setDistance] = useState(

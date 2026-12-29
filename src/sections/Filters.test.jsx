@@ -14,7 +14,7 @@ test("le logo est le seul accès à l’accueil, avec ou sans connexion", () => 
   expect(nav.getAllByRole("button").map((b) => b.textContent.trim())).toEqual(["Activités", "Classement"]);
   expect(logo).not.toHaveAttribute("aria-current");
   fireEvent.click(logo);
-  expect(navigate).toHaveBeenCalledWith({ path: "/" });
+  expect(navigate).toHaveBeenCalledWith({ path: "/", mode: null });
   rerender(header("/", { id: "1", name: "Jean" }));
   expect(logo).toHaveAttribute("aria-current", "page");
   expect(nav.getAllByRole("button").map((b) => b.textContent.trim())).toEqual([
