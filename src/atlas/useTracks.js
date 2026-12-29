@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiGet } from "../utils/api";
 import { routePoints } from "../utils/routePoints";
 import { track } from "./geometry";
@@ -7,7 +7,10 @@ const empty = new Map();
 
 // Les résumés publics ne contiennent jamais de référence externe. Les GPX saisis
 // à la main conservent le contrôle d'accès de la route de partage existante.
-export function useTracks(history, token, owner, revision, sharedProfile = null) {
+export function useTracks(history, token, owner, revision, sharedProfile = null, year = null) {
+  // Un changement de période réordonne les tâches restantes sans relancer les requêtes.
+  const preferredYear = useRef(year);
+  useEffect(() => { preferredYear.current = year; }, [year]);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({});
   const plan = useMemo(() => {
@@ -21,7 +24,7 @@ export function useTracks(history, token, owner, revision, sharedProfile = null)
         (sharedProfile && row.user_id === sharedProfile && row.synced && !row.from_archive)
       ) {
         years.add(row.date.slice(0, 4));
-      } else if (Number(row.has_route)) shared.push(row.id);
+      } else if (Number(row.has_route)) shared.push({ id: row.id, year: row.date.slice(0, 4) });
     }
     return years.size || shared.length ? JSON.stringify({ years: [...years], shared, sharedProfile }) : "";
   }, [history, token, owner, sharedProfile]);
@@ -40,29 +43,26 @@ export function useTracks(history, token, owner, revision, sharedProfile = null)
     };
     async function load() {
       let error = "";
-      const tasks = [
-        ...years.map((year) => async () => {
-          const data = await apiGet(base + "/route-previews?year=" + year, token, ctrl.signal);
-          for (const item of data) save(item.id, routePoints(item.polyline), item.elevation_m);
-        }),
-        ...shared.map((id) => async () => {
-          const data = await apiGet(
-            "/sessions/" + encodeURIComponent(id) + "/team-route",
-            token,
-            ctrl.signal,
-          );
-          save(id, data.points);
-        }),
-      ];
-      for (const task of tasks) {
+      const tasks = [...years.map(year => ({ year })), ...shared];
+      while (tasks.length) {
         if (ctrl.signal.aborted) return;
+        const priority = tasks.findIndex(task => task.year === preferredYear.current);
+        const [{ id, year }] = tasks.splice(Math.max(0, priority), 1);
         try {
-          await task();
+          if (id != null) {
+            const data = await apiGet("/sessions/" + encodeURIComponent(id) + "/team-route", token, ctrl.signal);
+            save(id, data.points);
+          } else {
+            const data = await apiGet(base + "/route-previews?year=" + year, token, ctrl.signal);
+            for (const item of data) save(item.id, routePoints(item.polyline), item.elevation_m);
+          }
         } catch (e) {
           error = e.message;
         }
+        if (ctrl.signal.aborted) return;
+        // Publier chaque lot sans muter la carte déjà rendue. Les analyses attendent le dernier.
+        setState({ token, plan, attempt, revision, results: new Map(results), error, pending: tasks.length > 0 });
       }
-      if (!ctrl.signal.aborted) setState({ token, plan, attempt, revision, results, error });
     }
     load();
     return () => ctrl.abort();
@@ -77,7 +77,7 @@ export function useTracks(history, token, owner, revision, sharedProfile = null)
   return {
     allRoutes,
     results,
-    loading: !!plan && (!active || state.attempt !== attempt || state.revision !== revision),
+    loading: !!plan && (!active || state.pending || state.attempt !== attempt || state.revision !== revision),
     error: active && state.error,
     retry: () => setAttempt((a) => a + 1),
   };

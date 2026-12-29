@@ -110,6 +110,7 @@ export default function App() {
     own || routeOwner,
     sharedProfile ? access.revision : revision,
     sharedProfile,
+    filterPeriod.from?.slice(0, 4),
   );
   const mapAvailable = !!profile && tracks.allRoutes.length > 0;
   const wantsExplorer = isExplorerView(requested.view);
