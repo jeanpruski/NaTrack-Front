@@ -79,7 +79,6 @@
   .mobile { display: inline; }
   .log-main small { display: flex; flex-wrap: wrap; gap: 2px; font-size: 11px; }
   .log-row:first-child { border-top: 0; }
-  .records { grid-template-columns: 1fr 1fr; }
   .profile-actions { flex-wrap: wrap; gap: 8px; }
   .profile-actions .inline { flex: 1; }
   .profile-actions .btn { flex: 1; }

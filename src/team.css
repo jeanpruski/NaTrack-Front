@@ -234,6 +234,12 @@ nav button[aria-current]::after { background: linear-gradient(90deg, #0ea5e9, #6
 .personal-history[open] > summary > svg { transform: rotate(180deg); }
 .personal-history > summary:hover h2 { color: var(--accent); }
 .personal-history .log { margin: 0 0 6px; }
+.panel.rhythm {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
 .rhythm-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

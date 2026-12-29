@@ -27,7 +27,7 @@ import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
 import { Ranking, rankingFor } from "./sections/GlobalDashboard";
 import { Scoreboard } from "./sections/Scoreboard";
-import { ProfileStats } from "./sections/Dashboard";
+import { DistanceGoals } from "./sections/Dashboard";
 import { DayActivities } from "./components/ActivityRoute";
 import { History } from "./components/History";
 import { WeeklyRhythm } from "./sections/WeeklyRhythm";
@@ -589,12 +589,10 @@ export default function App() {
               />
             )}
             {path === "/classement" && <Ranking {...rankingProps} />}
-            {overview && (
-              <ProfileStats
-                byTime={byTime}
-                rows={rows}
+            {overview && !byTime && (
+              <DistanceGoals
                 profile={profile}
-                stats={stats}
+                total={stats.total}
                 token={token}
                 owner={own}
                 revision={revision}

@@ -174,8 +174,7 @@ h1,
   min-height: 72px;
 }
 .rank-km,
-.highlight strong,
-.records b {
+.highlight strong {
   font: italic 800 27px/1.1 Barlow;
   letter-spacing: -0.02em;
 }
