@@ -125,6 +125,24 @@ main { padding-bottom: max(42px, var(--safe-bottom)); }
   padding: 0 15px;
   height: 42px;
 }
+/* Les champs transparents de période et de comparaison ont déjà leur propre icône. */
+@media (forced-colors: none) {
+  :root {
+    --select-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%23ecf6ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%23071f2c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  }
+  :root.dark, .discovery { --select-arrow: var(--select-light); }
+  .report-picker { --select-inset: 6px; }
+  select:not(.period select):not(.choose-other select) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: calc(24px + var(--select-inset, 12px));
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-size: 16px 16px;
+    background-position: right var(--select-inset, 12px) center;
+  }
+}
 .btn, .text-btn, .period, .sports button, nav button { font-size: 13px; font-weight: 600; }
 .icon-btn, .account { border-radius: 50%; width: 37px; height: 37px; color: var(--muted); }
 .icon-btn:hover:not(:disabled), .btn:hover:not(:disabled), .account:hover, .like:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
