@@ -451,7 +451,7 @@ export default function App() {
                     </button>
                   )}
                   <button aria-pressed={reports} onClick={() => go({view:"mensuel"})}>
-                    <BookOpen size={16}/> Bilans
+                    <BookOpen size={16} /> Récaps
                   </button>
                 </div>
                 {!own && <RouteRequest access={access} member={profile} />}
