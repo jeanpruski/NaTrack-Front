@@ -149,7 +149,7 @@ export function Filters({ route, navigate, years, period }) {
         >
           {[
             /^\d{4}-\d{2}$/.test(route.range) && route.range,
-            ...(route.view === "annuel" ? [] : ["month", "3m", "6m"]),
+            "month", "3m", "6m",
             ...years,
             "all",
           ]

@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarDays,
-  ChartNoAxesCombined,
   Map as MapIcon,
   Download,
   FileUp,
@@ -22,7 +21,7 @@ import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
 import { apiGet, apiJson } from "./utils/api";
 import { canChangeSession, currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
-import { profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
+import { defaultRecap, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
@@ -76,7 +75,8 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(new Set());
   const [newsFilter, setNewsFilter] = useState("all");
-  const { path, mode, range, view } = route;
+  const { path, mode, range } = route;
+  const view = route.view ?? (path.startsWith("/user/") ? defaultRecap(range) : undefined);
   const focusRoute = window.history.state?.page?.focus;
   const notification = useRef(null);
   const reports = view === "mensuel" || view === "annuel";
@@ -101,12 +101,15 @@ export default function App() {
     [data.ownRows, mode],
   );
   const years = useMemo(() => filterYears(matching, ownMatching), [matching, ownMatching]);
+  const filterPeriod = useMemo(() => getPeriod(range), [range]);
   const period = useMemo(() => {
-    const result=getPeriod(range);
-    // Inclure le mois de départ entier sur une fenêtre glissante.
-    if(view==="mensuel" && ["3m","6m"].includes(range)) result.from=result.from.slice(0,7)+"-01";
-    return result;
-  }, [range, view]);
+    if (!reports) return filterPeriod;
+    const size = view === "annuel" ? 4 : 7;
+    const available = matching.filter(row => !filterPeriod.from ||
+      (row.date >= filterPeriod.from && row.date <= filterPeriod.to));
+    const selected = available.find(row => row.id === focusRoute) || available[0];
+    return selected ? getPeriod(selected.date.slice(0, size)) : filterPeriod;
+  }, [reports, filterPeriod, matching, view, focusRoute]);
   const { from, to } = period;
   const rows = useMemo(
     () => (from ? matching.filter((s) => s.date >= from && s.date <= to) : matching),
@@ -135,7 +138,10 @@ export default function App() {
       if (next.path && next.view === undefined) delete target.view;
       if (target.view === "lieu" && page?.focus == null) target.view="villes";
       notification.current = null;
-      if (target.view === "annuel" && target.range !== "all" && !/^\d{4}$/.test(target.range)) {
+      if (next.range && !next.view && ["annuel", "mensuel"].includes(target.view)) {
+        target.view = next.range.match(/^\d{4}$/) && target.view === "mensuel" ? "mensuel" : undefined;
+      }
+      if (target.view === "annuel" && !/^\d{4}$/.test(target.range)) {
         target.range = /^\d{4}-/.test(target.range) ? target.range.slice(0,4) : currentYear();
       }
       const { history } = window;
@@ -325,7 +331,7 @@ export default function App() {
     own ||
     !!sharedProfile ||
     (token && user?.tracker_active !== false && rows.some((r) => Number(r.has_route)));
-  const overview = profile && view !== "calendrier" && !reports && !(explorer && mapAvailable);
+  const overview = profile && view !== "calendrier" && !(explorer && mapAvailable);
   const visit = (view,focus,rangeOverride=range) => go({view,range:rangeOverride},false,{focus});
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
@@ -436,9 +442,8 @@ export default function App() {
                   {profile.name}
                 </h1>
                 <div className="profile-tabs">
-                  <button aria-pressed={!!overview} onClick={() => go({ view: undefined })}>
-                    <ChartNoAxesCombined size={16} />
-                    Bilan
+                  <button aria-pressed={!!overview} onClick={() => visit("annuel")}>
+                    <BookOpen size={16} /> Récaps
                   </button>
                   <button aria-pressed={view === "calendrier"} onClick={() => go({ view: "calendrier" })}>
                     <CalendarDays size={16} />
@@ -450,9 +455,6 @@ export default function App() {
                       Explorer
                     </button>
                   )}
-                  <button aria-pressed={reports} onClick={() => go({view:"mensuel"})}>
-                    <BookOpen size={16} /> Récaps
-                  </button>
                 </div>
                 {!own && <RouteRequest access={access} member={profile} />}
                 {canEdit && (
@@ -496,7 +498,7 @@ export default function App() {
               <option value="past">Passés</option>
             </select>
           ) : (
-            <Filters route={route} navigate={go} years={years} period={period} />
+            <Filters route={route} navigate={go} years={years} period={filterPeriod} />
           )}
         </div>
         {archive ? (
@@ -558,12 +560,18 @@ export default function App() {
                 </button>
               </div>
             )}
+            {profile && ((mapAvailable && explorer) || reports) && (
+              <Exploration key={urlFor(route)} {...{gps,period,view,rows,matching,mode,visit,users,revision,own}}
+                token={user?.tracker_active ? token : ""}
+                focus={focusRoute} onOpen={showActivity} onDay={showDay} onProfile={openProfile}
+                chooseMonth={range => go({view:"mensuel", range},true)}/>
+            )}
             {overview && (
               <>
-                <Bilan
+                {(!reports || !rows.length) && <Bilan
                   {...{ rows, stats, byTime, mode, period, gps, profile }}
                   onMap={mapAvailable && !byTime ? () => go({ view: "carte" }) : null}
-                />
+                />}
                 <VolumeChart {...{ rows, stats, period, mode, byTime }} />
                 <Progression
                   {...{ rows, matching, period, byTime, mode }}
@@ -580,11 +588,6 @@ export default function App() {
                 onOpen={showActivity}
                 onDay={showDay}
               />
-            )}
-            {profile && ((mapAvailable && explorer) || reports) && (
-              <Exploration key={urlFor(route)} {...{gps,period,view,rows,matching,mode,visit,users,revision,own}}
-                token={user?.tracker_active ? token : ""}
-                focus={focusRoute} onOpen={showActivity} onDay={showDay} onProfile={openProfile}/>
             )}
             {path === "/classement" && <Ranking {...rankingProps} />}
             {overview && (

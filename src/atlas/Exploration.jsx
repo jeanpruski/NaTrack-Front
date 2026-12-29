@@ -13,8 +13,8 @@ const explorer = [
   ["villes", "Villes et pays", Globe2],
 ];
 const reports = [
-  ["mensuel", "Mensuel", CalendarRange],
   ["annuel", "Annuel", CalendarDays],
+  ["mensuel", "Mensuel", CalendarRange],
 ];
 export function Exploration(props) {
   const { view, gps, visit, own, focus } = props;

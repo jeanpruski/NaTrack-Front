@@ -1425,3 +1425,29 @@
     display: none;
   }
 }
+
+/* Le fond du récap rejoint les bords de l’écran, les chiffres restent alignés. */
+.report-head {
+  margin-inline: calc((100% - 100vw) / 2);
+  border-radius: 0;
+  padding-inline: max(15px, calc((100vw - 100%) / 2));
+}
+.report-head .action-lime {
+  right: max(22px, calc((100vw - 1310px) / 2));
+}
+.report-copy { padding-left: 0; }
+.month-traces { padding-right: 0; }
+.report-copy .hero-numbers:has(> div:nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.report-copy .hero-numbers:has(> div:nth-child(5)) > div {
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .report-head { padding-inline: 0; }
+  .report-head .report-copy { padding-inline: 18px; }
+  .report-head .month-traces { padding-inline: 16px; }
+  .report-head .action-lime { right: 16px; }
+}

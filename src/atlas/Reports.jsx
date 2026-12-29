@@ -16,10 +16,10 @@ import { SportIcon } from "../components/Sport";
 import { rankingFor } from "../sections/GlobalDashboard";
 import { Medal } from "../sections/Scoreboard";
 import { apiGet } from "../utils/api";
-import { usePageState } from "../hooks/usePageState";
 import {
   km,
   statsFor,
+  speed,
   plural,
   normalizeSession,
   number,
@@ -60,12 +60,16 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
             elevations.reduce((n, v) => n + Number(v), 0),
             0,
           ) + " m",
-          "Dénivelé positif",
+          elevations.length === stats.distanceCount ? "Dénivelé positif" : "D+ · " + plural(elevations.length, "séance"),
         ]
       : time
         ? [duration(stats.longestStrength, true), "Plus longue"]
         : [distanceLabel(stats.longest), "Plus longue"],
   ];
+  if (stats.timedMeters && !["run", "swim"].includes(mode)) {
+    statsList.push([speed(stats.timedMeters, stats.distanceSeconds), "Vitesse moy."]);
+  }
+  if (!elevations.length && avg && !time) statsList.push([stats.days.size, "Jours actifs"]);
   const date = dayjs(label + (annual ? "-01-01" : "-01"));
   return (
     <section className={"report-head " + (annual ? "annual" : "monthly")}>
@@ -113,9 +117,9 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
             )}
           </div>
           {!!routes.length && (
-            <button className="action-lime" onClick={() => visit("villes")}>
+            <button className="action-lime" onClick={() => visit("carte")}>
               <MapPinned size={18} />
-              Explorer les villes
+              Explorer les tracés
               <ArrowUpRight size={17} />
             </button>
           )}
@@ -377,22 +381,19 @@ export function Reports({
   gps,
   explore,
   mode,
-  focus,
+  chooseMonth,
   visit,
   onOpen,
   annual,
   onDay,
   ...team
 }) {
-  const size = annual ? 4 : 7;
-  const keys = [...new Set(rows.map((r) => r.date.slice(0, size)))];
-  const [selected, choose] = usePageState(
-    "reportDate",
-    rows.find((r) => r.id === focus)?.date.slice(0, size),
-  );
-  const label = keys.includes(selected) ? selected : keys[0];
-  const items = useMemo(() => rows.filter((r) => r.date.startsWith(label)), [rows, label]);
-  if (!label) return <div className="panel empty">Aucune séance sur cette période.</div>;
+  const items = rows;
+  const label = rows[0]?.date.slice(0, annual ? 4 : 7);
+  if (!label) return null;
+  const keys = annual ? [] : [...new Set(matching
+    .filter(r => r.date.startsWith(label.slice(0, 4)))
+    .map(r => r.date.slice(0, 7)))];
   const last = dayjs(label + (annual ? "-01-01" : "-01"))
     .subtract(1, annual ? "year" : "month")
     .format(annual ? "YYYY" : "YYYY-MM");
@@ -404,7 +405,10 @@ export function Reports({
     countries = groupLocations(items, locations, true);
   const sum = items.reduce((n, r) => n + (paths.get(String(r.id))?.fresh || 0), 0);
   const prime = cities[0];
-  const navigate = (view, id) => visit(view, id, view === "annuel" ? label.slice(0, 4) : label);
+  const navigate = (view, id) => {
+    const month = view === "mensuel" && items.find((r) => r.id === id)?.date.slice(0, 7);
+    visit(view, id, month || (view === "annuel" ? label.slice(0, 4) : label));
+  };
   const target =
     items.find((r) => paths.get(String(r.id))?.fresh) || items.find((r) => paths.has(String(r.id)));
   return (
@@ -413,13 +417,13 @@ export function Reports({
         <div className="report-picker">
           <CalendarDays size={16} />
           <select
-            aria-label={annual ? "Année du bilan" : "Mois du bilan"}
+            aria-label="Mois du bilan"
             value={label}
-            onChange={(e) => choose(e.target.value)}
+            onChange={(e) => chooseMonth(e.target.value)}
           >
             {keys.map((key) => (
               <option key={key} value={key}>
-                {annual ? key : dayjs(key + "-01").format("MMMM YYYY")}
+                {dayjs(key + "-01").format("MMMM YYYY")}
               </option>
             ))}
           </select>
@@ -471,7 +475,7 @@ export function Reports({
       )}
       <div className={"report-cols" + (annual ? " annual" : "")}>
         {annual ? (
-          <YearChart {...{ bars, time, visit }} />
+          <YearChart {...{ bars, time }} visit={navigate} />
         ) : (
           <MonthGrid {...{ items, label, onDay }} visit={navigate} />
         )}

@@ -44,3 +44,10 @@ export function urlFor({ path, mode, range, view }) {
   const search = params.toString();
   return path + (search ? "?" + search : "");
 }
+
+// Les périodes glissantes et l’historique complet gardent leurs propres cumuls.
+export function defaultRecap(range) {
+  if (/^\d{4}$/.test(range)) return "annuel";
+  if (range === "month" || /^\d{4}-\d{2}$/.test(range)) return "mensuel";
+  return undefined;
+}
