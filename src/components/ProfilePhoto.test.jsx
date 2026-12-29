@@ -59,6 +59,16 @@ test("les commandes des séances sont réservées au propriétaire ou au gestion
   expect(canChangeSession(owner, { ...session, synced: false })).toBe(false);
   expect(canChangeSession(null, session)).toBe(false);
 });
+test("la saisie met en évidence uniquement le nom de l’autre membre, en ajout et en modification", () => {
+  const props = { target: member, run: (fn) => fn() };
+  const { rerender } = render(<SessionForm {...props} owner={false} />);
+  expect(screen.getByText("Eli")).toHaveClass("danger");
+  rerender(<SessionForm {...props} session={session} owner={false} />);
+  expect(screen.getByText("Eli")).toHaveClass("danger");
+  rerender(<SessionForm {...props} owner />);
+  expect(screen.getByText(/Eli ·/).querySelector(".danger")).toBeNull();
+});
+
 test("la fiche de modification d’un résumé Strava ne propose aucun GPX et la suppression est confirmée", () => {
   const remove = jest.fn(),
     cancel = jest.fn(),

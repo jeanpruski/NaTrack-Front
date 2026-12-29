@@ -117,7 +117,7 @@ export function DeleteSession({ target, session, run, remove, cancel }) {
   );
 }
 
-export function SessionForm({ run, session, mode, target, save, remove }) {
+export function SessionForm({ run, session, mode, target, owner = true, save, remove }) {
   const [type, setType] = useState(
     session?.type || (sports[mode] ? mode : target.preferred_sport || "run")
   );
@@ -168,7 +168,7 @@ export function SessionForm({ run, session, mode, target, save, remove }) {
       }}
     >
       <p>
-        {target.name} ·{" "}
+        {owner ? target.name : <strong className="danger">{target.name}</strong>} ·{" "}
         {linked
           ? session.strava_activity_id && !Number(session.summary_public)
             ? "Séance Strava privée"

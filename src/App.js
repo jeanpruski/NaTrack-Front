@@ -735,6 +735,7 @@ export default function App() {
               <SessionForm
                 {...modal}
                 mode={mode}
+                owner={modalOwner}
                 run={run}
                 save={save}
                 remove={remove}
