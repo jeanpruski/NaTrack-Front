@@ -35,10 +35,10 @@ test("un changement de nom conserve le chemin et n’envoie ni le rôle ni l’a
   expect(profilePath(edited)).toBe(profilePath(user));
 });
 
-test("la visibilité publique est annoncée avant l’ajout, sans case de partage", async () => {
+test("ajout de la photo sans texte de visibilité ni case de partage", async () => {
   profilePhoto.mockResolvedValueOnce("new");
   render(<ProfileForm {...props} />);
-  expect(screen.getByText(/visible par tous, même sans connexion/)).toBeVisible();
+  expect(screen.queryByText(/visible par tous, même sans connexion/)).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.change(screen.getByLabelText("Photo de profil"), {
     target: { files: [new File(["fixture"], "photo.png")] },

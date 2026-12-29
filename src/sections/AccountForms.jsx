@@ -120,7 +120,6 @@ export function ProfileForm(props) {
               </button>
             )}
           </div>
-          {user.tracker_active && <small>La photo de profil est visible par tous, même sans connexion.</small>}
         </div>
       </div>
       <div className="settings-fields">
