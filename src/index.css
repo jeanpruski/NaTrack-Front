@@ -231,7 +231,7 @@ nav { align-items: stretch; }
 .time-chart .plot { left: 57px; }
 .chart-tip b { margin-left: auto; padding-left: 12px; }
 .ranking { padding-bottom: 8px; }
-.ranking-list { margin-top: 10px; }
+.ranking.full .ranking-list { margin-top: 10px; }
 .rank { display: flex; align-items: center; width: 100%; min-height: 57px; text-align: left; gap: 13px; }
 .rank + .rank, .log-row:not(.labels) { border-top: 1px solid var(--line); }
 .rank:hover { background: var(--hover); box-shadow: -10px 0 var(--hover), 10px 0 var(--hover); }
