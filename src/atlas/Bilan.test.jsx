@@ -1,7 +1,4 @@
-import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
 import { runningRecords, sessionEfforts } from "../utils/runningRecords";
-import { Progression } from "./Bilan";
 
 const november = {
   id: "n",
@@ -20,23 +17,11 @@ const june = {
   run_efforts: { 10000: 3442 },
 };
 
-test("le meilleur 10 km peut se trouver dans une séance plus longue et ouvre la bonne fiche", () => {
-  const onOpen = jest.fn();
-  const props = {
-    matching: [november, june],
-    mode: "run",
-    period: { from: "2026-01-01", to: "2026-12-31", label: "2026" },
-    onOpen,
-  };
-  const { rerender } = render(<Progression {...props} rows={[november, june]} />);
-  const button = screen.getByRole("button", { name: /10 km.*15 nov.*53 min 58 s/ });
-  expect(screen.queryByText(/Meilleurs temps sur des séances complètes/)).toBeNull();
-  fireEvent.click(button);
-  expect(onOpen).toHaveBeenCalledWith(november);
+test("le meilleur 10 km peut se trouver dans une séance plus longue et reste associé à la bonne fiche", () => {
+  const best = (rows) => runningRecords(rows).find((record) => record.title === "10 km");
+  expect(best([november, june])).toMatchObject({ row: november, value: "53 min 58 s" });
+  expect(best([june])).toMatchObject({ row: june, value: "57 min 22 s" });
   expect(sessionEfforts(november)).toContainEqual({ title: "10 km", value: "53 min 58 s" });
-  rerender(<Progression {...props} rows={[june]} />);
-  expect(screen.getByRole("button", { name: /10 km.*57 min 22 s/ })).toBeVisible();
-  expect(screen.queryByText("53 min 58 s")).toBeNull();
 });
 
 test("une mesure exacte est comparée aux saisies de la même distance, sans extrapolation", () => {

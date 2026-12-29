@@ -36,7 +36,7 @@ import { ProfilePhoto } from "./components/ProfilePhoto";
 import { Account } from "./sections/Account";
 import { DeleteSession, ImportForm, importReport, Login, Modal, SessionForm } from "./sections/EditModal";
 import { MemberAccount, StravaInvite } from "./sections/MemberAccount";
-import { Bilan, Progression } from "./atlas/Bilan";
+import { Bilan } from "./atlas/Bilan";
 import { TravelCalendar } from "./atlas/Explorer";
 import { ActivityRoute } from "./atlas/Analysis";
 import { MapSettings } from "./atlas/MapView";
@@ -577,11 +577,6 @@ export default function App() {
                   onMap={mapAvailable && !byTime ? () => go({ view: "carte" }) : null}
                 />}
                 {!reports && <VolumeChart {...{ rows, period, byTime, mode }} />}
-                <Progression
-                  {...{ rows, matching, period, byTime, mode }}
-                  onOpen={showActivity}
-                  onCalendar={() => go({ view: "calendrier" })}
-                />
                 {own && token && <HeartRate key={user.id} {...{ rows, sessions, period, revision, token }} />}
               </>
             )}
