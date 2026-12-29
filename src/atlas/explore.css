@@ -1518,11 +1518,14 @@
 }
 .report-copy { padding-left: 0; }
 .month-traces { padding-right: 0; }
-.report-copy .hero-numbers:has(> div:nth-child(5)) {
+.report-copy .hero-numbers {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.report-copy .hero-numbers:has(> div:nth-child(5)) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.report-copy .hero-numbers:has(> div:nth-child(5)) > div {
+.report-copy .hero-numbers > div {
   padding: 0;
   border: 0;
 }
