@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { SportIcon } from "../components/Sport";
 import { rankingFor } from "../sections/GlobalDashboard";
+import { SportCalendar } from "./SportCalendar";
 import { VolumeChart } from "../sections/Overview";
 import { Medal } from "../sections/Scoreboard";
 import { apiGet } from "../utils/api";
@@ -154,41 +155,6 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
         </div>
       )}
     </section>
-  );
-}
-
-function MonthGrid({ items, label, onDay, visit }) {
-  const date = dayjs(label + "-01"),
-    offset = (date.day() + 6) % 7;
-  return (
-    <article>
-      <div className="report-title">
-        <h3>{date.format("MMMM")}</h3>
-        <button className="text-btn" onClick={() => visit("annuel", items[0].id)}>
-          Année {date.year()} <ArrowUpRight size={16} />
-        </button>
-      </div>
-      <div className="report-grid">
-        {[..."LMMJVSD"].map((c, i) => (
-          <b key={i}>{c}</b>
-        ))}
-        {Array.from({ length: date.daysInMonth() + offset }, (_, i) => {
-          const num = i - offset + 1;
-          if (num < 1) return <span key={i} />;
-          const rows = items.filter((r) => +r.date.slice(8) === num);
-          return (
-            <button
-              key={i}
-              disabled={!rows.length}
-              aria-label={num + " " + date.format("MMMM") + " · " + plural(rows.length, "séance")}
-              onClick={() => onDay(rows)}
-            >
-              {num}
-            </button>
-          );
-        })}
-      </div>
-    </article>
   );
 }
 
@@ -439,11 +405,12 @@ export function Reports({
         {annual ? (
           <VolumeChart mode={mode} rows={items} period={period} byTime={time} onMonth={(id) => navigate("mensuel", id)} />
         ) : (
-          <MonthGrid {...{ items, label, onDay }} visit={navigate} />
+          <SportCalendar {...{ items, label, onDay }} visit={navigate} />
         )}
         <Highlights {...{ items, time, annual, paths, bars, onOpen }} visit={navigate} />
         {!annual && <MonthlyRanking {...team} {...{ mode, label }} />}
       </div>
+      {annual && <SportCalendar {...{ items, label, onDay, annual }} />}
       {!annual && <VolumeChart mode={mode} rows={items} period={period} byTime={time} />}
     </div>
   );
