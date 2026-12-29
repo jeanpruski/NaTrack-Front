@@ -1,7 +1,7 @@
 import { distanceLabel, duration } from "./appUtils";
 
 const targets = [5000, 10000, 21097.5, 42195];
-const label = (m) => (m === 21097.5 ? "Semi-marathon" : m === 42195 ? "Marathon" : distanceLabel(m));
+const label = (m) => (m === 21097.5 ? "Semi-marathon" : m === 42195 ? "Marathon" : m / 1000 + " km");
 
 function measuredTime(row, meters) {
   const seconds = row.run_efforts?.[meters];

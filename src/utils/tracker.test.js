@@ -3,6 +3,8 @@ import {
   activityYears,
   filterYears,
   matchesSport,
+  km,
+  distanceLabel,
   personalFeed,
   getPeriod,
   normType,
@@ -16,6 +18,17 @@ import { toCSV } from "./downloadCSV";
 import { parseModeParam, readRoute, routeForUser, urlFor } from "./routing";
 import { rankingFor } from "../sections/GlobalDashboard";
 import { chartData } from "../sections/Overview";
+
+test("les kilomètres affichent deux décimales sans arrondir les mesures avant le cumul", () => {
+  expect(distanceLabel(888)).toBe("888 m");
+  expect(distanceLabel(5000)).toBe("5,00 km");
+  expect(km(110815)).toBe("110,82");
+  const rows = [1504, 1504].map((distance) => ({ type: "run", distance, date: "2026-03-01" }));
+  expect(km(rows[0].distance)).toBe("1,50");
+  expect(statsFor(rows).total).toBe(3008);
+  expect(km(statsFor(rows).total)).toBe("3,01");
+  expect(toCSV(rows)).toContain("1504");
+});
 
 test("la marche reste distincte dans les URL, les agrégats et le classement", () => {
   const people = [

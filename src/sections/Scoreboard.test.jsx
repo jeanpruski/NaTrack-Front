@@ -25,7 +25,7 @@ const props = {
 test("le journal garde les distances sans durée et le temps de renforcement", () => {
   render(<Scoreboard {...props} path="/activites" />);
   expect(screen.getByRole("heading")).toHaveTextContent("Activités");
-  expect(screen.getByText("Distance cumulée").parentElement).toHaveTextContent("7 km");
+  expect(screen.getByText("Distance cumulée").parentElement).toHaveTextContent("7,00 km");
   expect(screen.getByText("Durée cumulée").parentElement).toHaveTextContent("1 h 20");
   expect(screen.getByText("Séances").parentElement).toHaveTextContent("3");
 });

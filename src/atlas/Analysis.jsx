@@ -13,7 +13,7 @@ import { RouteRequest } from "../components/RouteAccess";
 import { apiGet, apiJson } from "../utils/api";
 import { sessionEfforts } from "../utils/runningRecords";
 import { routePoints } from "../utils/routePoints";
-import { distanceLabel, duration, number, speed, sports } from "../utils/appUtils";
+import { distanceLabel, duration, km, number, speed, sports } from "../utils/appUtils";
 import { MapView } from "./MapView";
 import { compareSplits, paceLabel, sameRoute, seriesFor, signed, track } from "./geometry";
 
@@ -100,7 +100,7 @@ function ProfilePlot({ series, index, setIndex, swim }) {
           </div>
         )}
         <div className="readout">
-          <b>{number(sample.d / 1000, 2)} km</b>
+          <b>{km(sample.d)} km</b>
           {sample.pace != null && (
             <b>
               {paceLabel(sample.pace)} / {swim ? "100 m" : "km"}
@@ -407,7 +407,7 @@ export function ActivityRoute({
               duration(seconds)
             ) : (
               <>
-                {number(session.distance / 1000, 3)} <em>km</em>
+                {km(session.distance)} <em>km</em>
               </>
             )}
           </div>

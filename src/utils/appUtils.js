@@ -101,7 +101,8 @@ export const normalizeSession = (s) => {
 };
 
 export const number = (value, digits = 2) => value.toLocaleString("fr-FR", { maximumFractionDigits: digits });
-export const km = (distance) => number(distance / 1000, 3);
+const kilometers = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const km = (meters) => kilometers.format(meters / 1000);
 export const distanceLabel = (distance) => (distance < 1000 ? `${number(distance)} m` : `${km(distance)} km`);
 export const plural = (value, label) => `${number(value)} ${label}${value > 1 ? "s" : ""}`;
 export const speed = (meters, seconds) =>

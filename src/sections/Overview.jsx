@@ -33,7 +33,7 @@ export function chartData(rows, period, unit, byTime = false) {
 }
 
 function VolumeBars({ data, shown, unit, byTime }) {
-  const format = (value) => (byTime ? (value ? duration(value) : "0 min") : `${number(value, 3)} km`);
+  const format = (value) => (byTime ? (value ? duration(value) : "0 min") : `${km(Math.round(value * 1000))} km`);
   const [focus, setFocus] = useState(null);
   const [width, setWidth] = useState(300);
   const plot = useRef(null);

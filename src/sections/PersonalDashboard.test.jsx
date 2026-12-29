@@ -22,7 +22,7 @@ test("les lignes du membre connecté sont distinguées par identifiant, même en
   expect(container.querySelectorAll(".log-row[data-self]")).toHaveLength(1);
   expect(container.querySelector(".log-row[data-self]")).toHaveTextContent("Course");
   expect(container.querySelectorAll(".rank[data-self]")).toHaveLength(1);
-  expect(container.querySelector(".rank[data-self]")).toHaveTextContent("5 km");
+  expect(container.querySelector(".rank[data-self]")).toHaveTextContent("5,00 km");
   expect(container.querySelector(".log-row[data-self] .feed-member")).toHaveTextContent(/^Alex$/);
   expect(container.querySelector(".rank[data-self] .member strong")).toHaveTextContent(/^Alex$/);
   rerender(<>
@@ -75,7 +75,7 @@ test("le bilan garde les statistiques et les objectifs sans les records ni le co
     { ...rows[0], id: "c", date: "2026-11-08", distance: 8000 },
   ];
   render(<ProfileStats rows={runs} stats={statsFor(runs)} profile={user} />);
-  expect(screen.getByText("Distance moyenne")).toHaveTextContent("6,5 km");
+  expect(screen.getByText("Distance moyenne")).toHaveTextContent("6,50 km");
   expect(screen.getByText("Objectifs de distance")).toBeInTheDocument();
   expect(screen.queryByText("Records de la période")).toBeNull();
   expect(screen.queryByText(/meilleure semaine|série la plus longue/i)).toBeNull();

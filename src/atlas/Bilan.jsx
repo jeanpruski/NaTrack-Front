@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { ArrowUpRight, Trophy } from "lucide-react";
-import { duration, number, speed, distanceLabel, recordsFor, sports, dateKey } from "../utils/appUtils";
+import { duration, km, number, speed, distanceLabel, recordsFor, sports, dateKey } from "../utils/appUtils";
 import { runningRecords } from "../utils/runningRecords";
 import { paceLabel } from "./geometry";
 import { MapView } from "./MapView";
@@ -59,7 +59,7 @@ export function Bilan({ rows, stats, byTime, mode, period, gps, onMap, profile }
             duration(stats.seconds, true)
           ) : (
             <>
-              {number(stats.total / 1000, stats.total < 1000 ? 3 : 2)} <em>km</em>
+              {km(stats.total)} <em>km</em>
             </>
           )}
         </div>
@@ -162,7 +162,7 @@ export function Progression({ rows, matching, period, byTime, mode, onOpen, onCa
   }, [rows, matching, period, timed]);
   const { start, end, series, prior, top, line, ticks, diff } = chart;
   const selected = hover == null ? series.at(-1) : series.filter((p) => p.x <= hover).at(-1);
-  const fmt = (v) => (timed ? duration(Math.round(v * 3600), true) : number(v, 2) + " km");
+  const fmt = (v) => (timed ? duration(Math.round(v * 3600), true) : km(Math.round(v * 1000)) + " km");
   const x = hover ?? selected.x;
   const { best } = recordsFor(rows, byTime);
   const targetRecords = mode === "run" ? runningRecords(rows) : [];

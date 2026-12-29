@@ -50,7 +50,7 @@ test("une mesure exacte est comparée aux saisies de la même distance, sans ext
   };
   expect(runningRecords([november, manual, near]).find((r) => r.title === "10 km").row).toBe(manual);
   expect(runningRecords([manual, marathon]).map((r) => r.row)).toEqual([marathon, marathon]);
-  expect(runningRecords([near])).toEqual([{ row: near, title: "10,124 km", value: "50 min 45 s" }]);
+  expect(runningRecords([near])).toEqual([{ row: near, title: "10,12 km", value: "50 min 45 s" }]);
   expect(
     runningRecords([
       { ...manual, duration_s: null },

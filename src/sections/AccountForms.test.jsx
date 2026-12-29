@@ -71,9 +71,9 @@ test("le compteur ajoute seulement les courses à compter du premier jour", asyn
       user={{ ...user, shoe_name: "Route", shoe_start_date: "2026-03-01", shoe_target_km: 600 }}
     />,
   );
-  expect(await screen.findByText("5,8 km")).toBeInTheDocument();
+  expect(await screen.findByText("5,80 km")).toBeInTheDocument();
   change(/Kilomètres déjà/, "1.235");
-  expect(screen.getByText("7,035 km")).toBeInTheDocument();
+  expect(screen.getByText("7,04 km")).toBeInTheDocument();
   apiJson.mockResolvedValueOnce({ user: { ...user, shoe_name: "Route" } });
   click("Enregistrer la paire");
   expect(await screen.findByRole("status")).toHaveTextContent("Paire enregistrée");

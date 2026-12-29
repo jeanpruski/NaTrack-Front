@@ -80,7 +80,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, us
     duration(stats.seconds, true)
   ) : (
     <>
-      {number(stats.total / 1000, stats.total < 1000 ? 3 : 2)} <em>km</em>
+      {km(stats.total)} <em>km</em>
     </>
   );
   const units = byTime ? "Durée" : "Distance";
