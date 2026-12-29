@@ -29,22 +29,35 @@ test("un changement de nom conserve le chemin et n’envoie ni le rôle ni l’a
   expect(apiJson).toHaveBeenCalledWith(
     "PUT",
     "/me/profile",
-    { name: "Lisa", preferred_sport: "walk", avatar_public: false },
+    { name: "Lisa", preferred_sport: "walk" },
     "test",
   );
   expect(profilePath(edited)).toBe(profilePath(user));
 });
 
-test("une photo de remplacement reste privée par défaut et peut être retirée", async () => {
+test("la visibilité publique est annoncée avant l’ajout, sans case de partage", async () => {
   profilePhoto.mockResolvedValueOnce("new");
-  render(<ProfileForm {...props} user={{ ...user, avatar: "old", avatar_public: true }} />);
-  const control = screen.getByRole("checkbox");
-  expect(control).toBeChecked();
+  render(<ProfileForm {...props} />);
+  expect(screen.getByText(/visible par tous, même sans connexion/)).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.change(screen.getByLabelText("Photo de profil"), {
     target: { files: [new File(["fixture"], "photo.png")] },
   });
   await screen.findByText("Changer la photo");
-  expect(control).not.toBeChecked();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  apiJson.mockResolvedValueOnce({ user: { ...user, avatar: "new", avatar_public: true } });
+  click("Enregistrer le profil");
+  expect(await screen.findByRole("status")).toHaveTextContent("Profil enregistré");
+  expect(apiJson).toHaveBeenCalledWith(
+    "PUT",
+    "/me/profile",
+    { name: user.name, preferred_sport: "walk", photo: "new" },
+    "test",
+  );
+});
+
+test("une photo publiée peut toujours être retirée", async () => {
+  render(<ProfileForm {...props} user={{ ...user, avatar: "old", avatar_public: true }} />);
   click("Retirer");
   apiJson.mockResolvedValueOnce({ user: { ...user, avatar: null, avatar_public: false } });
   click("Enregistrer le profil");
@@ -52,7 +65,7 @@ test("une photo de remplacement reste privée par défaut et peut être retirée
   expect(apiJson).toHaveBeenCalledWith(
     "PUT",
     "/me/profile",
-    expect.objectContaining({ photo: null, avatar_public: false }),
+    expect.objectContaining({ photo: null }),
     "test",
   );
 });

@@ -39,7 +39,6 @@ export function ProfileForm(props) {
   const [name, setName] = useState(user.name);
   const [sport, setSport] = useState(sports[user.preferred_sport] ? user.preferred_sport : "run");
   const [photo, setPhoto] = useState(user.avatar || null);
-  const [shared, setShared] = useState(!!user.avatar_public);
   const [processing, setProcessing] = useState(false);
   const chooser = useRef(null);
   const { save, notice, problem, clear } = useSave(props, "profile");
@@ -51,7 +50,6 @@ export function ProfileForm(props) {
     setProcessing(true);
     try {
       setPhoto(await profilePhoto(file));
-      setShared(false);
     } catch (e) {
       problem(e.message);
     } finally {
@@ -70,14 +68,12 @@ export function ProfileForm(props) {
           {
             name: name.trim(),
             preferred_sport: sport,
-            avatar_public: shared,
             ...(photo !== (user.avatar || null) ? { photo } : {}),
           },
           "Profil enregistré.",
           ({ user }) => {
             setName(user.name);
             setPhoto(user.avatar);
-            setShared(user.avatar_public);
           },
         );
       }}
@@ -118,21 +114,15 @@ export function ProfileForm(props) {
                 onClick={() => {
                   clear();
                   setPhoto(null);
-                  setShared(false);
                 }}
               >
                 Retirer
               </button>
             )}
           </div>
+          {user.tracker_active && <small>La photo de profil est visible par tous, même sans connexion.</small>}
         </div>
       </div>
-      {photo && user.tracker_active && (
-        <label className="check">
-          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
-          Afficher ma photo sur mon bilan, mes activités et le classement, même sans connexion
-        </label>
-      )}
       <div className="settings-fields">
         <label>
           Nom affiché
