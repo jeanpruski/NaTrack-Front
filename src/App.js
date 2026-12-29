@@ -21,7 +21,7 @@ import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
 import { apiGet, apiJson } from "./utils/api";
 import { canChangeSession, currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
-import { defaultRecap, isExplorerView, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
+import { defaultRecap, explorerModes, isExplorerView, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
@@ -62,10 +62,10 @@ export default function App() {
   const { user, token, login, logout, setSyncVisibility, updateAccount } = useEditAuth();
   const theme = useTheme();
   const [selection, setSelection] = useState(readRoute);
-  const route = routeForUser(selection, user);
+  const requested = routeForUser(selection, user);
   const restore = useRef(null);
   const [modal, setModal] = useState(() =>
-    route.path.startsWith("/user/") &&
+    requested.path.startsWith("/user/") &&
     new URLSearchParams(window.location.search).get("connexion") === "strava"
       ? { kind: "stravaInvite" }
       : null,
@@ -74,21 +74,50 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(new Set());
   const [newsFilter, setNewsFilter] = useState("all");
-  const { path, mode, range } = route;
-  const view = route.view ?? (path.startsWith("/user/") ? defaultRecap(range) : undefined);
+  const { path, range } = requested;
   const focusRoute = window.history.state?.page?.focus;
   const notification = useRef(null);
-  const reports = view === "mensuel" || view === "annuel";
-  const explorer = isExplorerView(view);
   const isProfile = path.startsWith("/user/");
   const archive = path === "/events";
   const home = path === "/";
   const refresh = () => setRevision((n) => n + 1);
-  const data = useAppData({ user, token, route, revision });
+  const data = useAppData({ user, token, route: requested, revision });
   const { users, sessions, loading, error, refreshing, profile, own } = data;
   const access = useRouteAccess(user, token, revision);
   const reviews = useImportReviews(user, token, revision);
   const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
+  const viewingRoute = modal?.kind === "route";
+  const routeSession =
+    viewingRoute &&
+    (modal.session.strava_activity_id && !own ? data.ownRows : sessions).find(
+      (row) => row.id === modal.session.id && !!row.from_archive === !!modal.session.from_archive,
+    );
+  const routeOwner = !!routeSession?.strava_activity_id && String(routeSession.user_id) === String(user?.id);
+  const filterPeriod = useMemo(() => getPeriod(range), [range]);
+  const historyRows = useMemo(() => {
+    if (profile) return sessions.filter((row) => row.user_id === profile.id && row.type !== "strength");
+    if (!routeOwner) return [];
+    return data.ownRows.filter((row) => matchesSport(row.type, requested.mode) &&
+      (!filterPeriod.from || (row.date >= filterPeriod.from && row.date <= filterPeriod.to)));
+  }, [profile, sessions, data.ownRows, routeOwner, requested.mode, filterPeriod]);
+  const tracks = useTracks(
+    historyRows,
+    (profile && (own || user?.tracker_active !== false)) || routeOwner ? token : "",
+    own || routeOwner,
+    sharedProfile ? access.revision : revision,
+    sharedProfile,
+  );
+  const mapAvailable = !!profile && tracks.allRoutes.length > 0;
+  const wantsExplorer = isExplorerView(requested.view);
+  const explorer = mapAvailable && wantsExplorer;
+  const modes = useMemo(() => explorer ? explorerModes(tracks.allRoutes, filterPeriod) : undefined,
+    [explorer, tracks.allRoutes, filterPeriod]);
+  const route = explorer
+    ? { ...requested, mode: modes.includes(requested.mode) ? requested.mode : modes[0] || "all" }
+    : wantsExplorer ? routeForUser({ ...selection, view: undefined }, user) : requested;
+  const { mode } = route;
+  const view = route.view ?? (isProfile ? defaultRecap(range) : undefined);
+  const reports = view === "mensuel" || view === "annuel";
   const isAdmin = user?.role === "admin" && !!user.tracker_active;
   const canEdit = profile && (own || isAdmin);
   const includeSport = useCallback(
@@ -103,8 +132,11 @@ export default function App() {
     () => data.ownRows.filter(includeSport),
     [data.ownRows, includeSport],
   );
-  const years = useMemo(() => filterYears(matching, ownMatching), [matching, ownMatching]);
-  const filterPeriod = useMemo(() => getPeriod(range), [range]);
+  const years = useMemo(
+    // Un lien vers une année ne doit pas être réinitialisé par le sport préféré avant le chargement GPS.
+    () => wantsExplorer ? filterYears(historyRows, []) : filterYears(matching, ownMatching),
+    [wantsExplorer, historyRows, matching, ownMatching],
+  );
   const period = useMemo(() => {
     if (!reports) return filterPeriod;
     const size = view === "annuel" ? 4 : 7;
@@ -118,6 +150,13 @@ export default function App() {
     () => (from ? matching.filter((s) => s.date >= from && s.date <= to) : matching),
     [matching, from, to],
   );
+  // Conserver les tracés antérieurs du sport sélectionné pour les nouveaux chemins.
+  const allRoutes = useMemo(() => tracks.allRoutes.filter(includeSport), [tracks.allRoutes, includeSport]);
+  const routes = useMemo(
+    () => from ? allRoutes.filter((r) => r.date >= from && r.date <= to) : allRoutes,
+    [allRoutes, from, to],
+  );
+  const gps = { ...tracks, routes, allRoutes };
   const myRows = useMemo(
     () => (from ? ownMatching.filter((s) => s.date >= from && s.date <= to) : ownMatching),
     [ownMatching, from, to],
@@ -308,12 +347,6 @@ export default function App() {
     if (events.length === 1) showActivity(events[0]);
     else if (events.length) setModal({ kind: "day", date: events[0].date });
   };
-  const viewingRoute = modal?.kind === "route";
-  const routeSession =
-    viewingRoute &&
-    (modal.session.strava_activity_id && !own ? data.ownRows : sessions).find(
-      (row) => row.id === modal.session.id && !!row.from_archive === !!modal.session.from_archive,
-    );
   useEffect(() => {
     if (viewingRoute && !routeSession && !loading && !refreshing && !error) {
       setModal(null);
@@ -321,20 +354,7 @@ export default function App() {
     }
   }, [viewingRoute, routeSession, loading, refreshing, error]);
 
-  const routeOwner = !!routeSession?.strava_activity_id && String(routeSession.user_id) === String(user?.id);
-  const gps = useTracks(
-    profile ? rows : myRows,
-    (profile && (own || user?.tracker_active !== false)) || routeOwner ? token : "",
-    own || routeOwner,
-    sharedProfile ? access.revision : revision,
-    sharedProfile,
-    profile && (view === "chemins" || reports) ? matching : undefined,
-  );
-  const mapAvailable =
-    own ||
-    !!sharedProfile ||
-    (token && user?.tracker_active !== false && rows.some((r) => Number(r.has_route)));
-  const overview = profile && view !== "calendrier" && !(explorer && mapAvailable);
+  const overview = profile && view !== "calendrier" && !explorer;
   const visit = (view,focus,rangeOverride=range) => go({view,range:rangeOverride},false,{focus});
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
@@ -501,7 +521,7 @@ export default function App() {
               <option value="past">Passés</option>
             </select>
           ) : (
-            <Filters route={route} navigate={go} years={years} period={filterPeriod} />
+            <Filters route={route} modes={modes} navigate={go} years={years} period={filterPeriod} />
           )}
         </div>
         {archive ? (
@@ -563,7 +583,15 @@ export default function App() {
                 </button>
               </div>
             )}
-            {profile && ((mapAvailable && explorer) || reports) && (
+            {explorer && !modes.length && (
+              <div className="panel empty">
+                Aucun tracé GPS sur cette période.{" "}
+                <button className="text-btn" onClick={() => visit("carte", undefined, "all")}>
+                  Voir tout l’historique
+                </button>
+              </div>
+            )}
+            {profile && ((explorer && modes.length > 0) || reports) && (
               <Exploration key={urlFor(route)} {...{gps,period,view,rows,matching,mode,visit,users,revision,own}}
                 token={user?.tracker_active ? token : ""}
                 focus={focusRoute} onOpen={showActivity} onDay={showDay} onProfile={openProfile}
@@ -573,7 +601,7 @@ export default function App() {
               <>
                 {(!reports || !rows.length) && <Bilan
                   {...{ rows, stats, byTime, mode, period, gps, profile }}
-                  onMap={mapAvailable && !byTime ? () => go({ view: "carte" }) : null}
+                  onMap={gps.routes.length > 0 && !byTime ? () => go({ view: "carte" }) : null}
                 />}
                 {!reports && <VolumeChart {...{ rows, period, byTime, mode }} />}
                 {own && token && <HeartRate key={user.id} {...{ rows, sessions, period, revision, token }} />}

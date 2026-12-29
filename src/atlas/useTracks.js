@@ -7,7 +7,7 @@ const empty = new Map();
 
 // Les résumés publics ne contiennent jamais de référence externe. Les GPX saisis
 // à la main conservent le contrôle d'accès de la route de partage existante.
-export function useTracks(rows, token, owner, revision, sharedProfile = null, history = rows) {
+export function useTracks(history, token, owner, revision, sharedProfile = null) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({});
   const plan = useMemo(() => {
@@ -74,13 +74,7 @@ export function useTracks(rows, token, owner, revision, sharedProfile = null, hi
       history.filter((r) => results.has(String(r.id))).map((r) => ({ ...r, ...results.get(String(r.id)) })),
     [results, history],
   );
-  const routes = useMemo(() => {
-    if (history === rows) return allRoutes;
-    const visible = new Set(rows.map((r) => r.id));
-    return allRoutes.filter((r) => visible.has(r.id));
-  }, [rows, history, allRoutes]);
   return {
-    routes,
     allRoutes,
     results,
     loading: !!plan && (!active || state.attempt !== attempt || state.revision !== revision),

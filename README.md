@@ -37,6 +37,8 @@ L’historique est replié à l’ouverture de chaque bilan, même sans connexio
 
 ### Explorer et bilans
 
+L’onglet **Explorer** apparaît dès qu’un parcours GPS est accessible dans l’historique de la personne. Les filtres sportifs dépendent des tracés de la période sélectionnée. **Terrestre** apparaît si la course et la marche ont toutes les deux des tracés. Les séances sans GPS restent dans Récaps et Calendrier.
+
 - **Nouveaux chemins** compare chaque sortie aux tracés disponibles plus anciens du même sport, toutes années confondues. Le premier tracé constitue la référence. L’estimation échantillonne le parcours tous les 15 m environ, tolère 35 m de décalage et retient les portions nouvelles d’au moins 60 m. Les passages répétés au cours de la même sortie sont comptés selon la distance parcourue. La relecture suit la distance GPS à vitesse constante.
 - **Villes et pays** estime une seule ville par sortie avec la localité la plus souvent proche des points du tracé, à 20 km au maximum. Le pays est celui de la localité. Les secteurs regroupent les passages par zones d’environ 600 m, une fois par séance. Les positions et les noms sont indicatifs. Les calculs restent dans le navigateur et n’utilisent que les tracés autorisés. Les fichiers publics de référence sont indépendants des séances. Sources et licences dans [public/atlas/SOURCES.txt](public/atlas/SOURCES.txt), préparation avec `scripts/atlas.py`.
 - L’onglet **Récaps** inclut toutes les séances visibles, même manuelles ou sans GPS. Les distances et durées proviennent de NaTrack. La variation compare le total à la période civile précédente. Le classement du mois porte sur les séances partagées. Les comparaisons de temps et d’allure utilisent les séances chronométrées.

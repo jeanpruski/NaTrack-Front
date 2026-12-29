@@ -13,7 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { SportSwitch } from "../components/Sport";
-import { isExplorerView, profilePath } from "../utils/routing";
+import { profilePath } from "../utils/routing";
 import { filterModes, getPeriod } from "../utils/appUtils";
 
 const nav = [
@@ -134,16 +134,12 @@ export function AppHeader({
   );
 }
 
-const explorerModes = filterModes.filter((id) => id !== "strength");
-
-export function Filters({ route, navigate, years, period }) {
+export function Filters({ route, navigate, years, period, modes = filterModes }) {
   return (
     <div className="filters">
-      <SportSwitch
-        mode={route.mode}
-        modes={isExplorerView(route.view) ? explorerModes : filterModes}
-        onChange={(mode) => navigate({ mode }, true)}
-      />
+      {modes.length > 0 && (
+        <SportSwitch mode={route.mode} modes={modes} onChange={(mode) => navigate({ mode }, true)} />
+      )}
       <label className="period">
         <CalendarDays size={17} />
         {period.label}

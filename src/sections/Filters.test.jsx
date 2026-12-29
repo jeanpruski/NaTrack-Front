@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppHeader, Filters } from "./AppHeader";
 import { Ranking } from "./GlobalDashboard";
 import { getPeriod } from "../utils/appUtils";
-import { readRoute, routeForUser } from "../utils/routing";
+import { explorerModes, readRoute, routeForUser } from "../utils/routing";
 
 test("le logo est le seul accès à l’accueil, avec ou sans connexion", () => {
   const navigate = jest.fn();
@@ -77,10 +77,33 @@ test.each(["carte", "chemins", "villes", "lieu"])("Explorer sans renforcement da
   expect(routeForUser({ ...selection, mode: "strength" }).mode).toBe("all");
   expect(routeForUser({ ...selection, mode: "walk" }, user).mode).toBe("walk");
   expect(routeForUser({ ...selection, view: "calendrier" }, user).mode).toBe("strength");
-  render(<Filters route={route} years={["2026"]} period={getPeriod(route.range)} />);
+  const period = getPeriod(route.range);
+  const routes = ["run", "walk", "swim"].map((type) => ({ type, date: "2026-03-01" }));
+  render(<Filters route={route} years={["2026"]} period={period} modes={explorerModes(routes, period)} />);
   const buttons = within(screen.getByRole("group", { name: "Sport" })).getAllByRole("button");
   expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
     "Tout", "Terrestre", "Course", "Marche", "Natation",
   ]);
   expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Explorer limite les sports aux tracés de la période avant le filtre de sport", () => {
+  const routes = [
+    { type: "run", date: "2026-02-28" },
+    { type: "walk", date: "2026-03-01" },
+    { type: "swim", date: "2025-12-31" },
+    { type: "strength", date: "2026-01-01" },
+  ];
+  expect(explorerModes(routes, getPeriod("2026"))).toEqual(["all", "land", "run", "walk"]);
+  expect(explorerModes(routes, getPeriod("2026-02"))).toEqual(["run"]);
+  expect(explorerModes(routes, getPeriod("2025"))).toEqual(["swim"]);
+  expect(explorerModes(routes, getPeriod("2024"))).toEqual([]);
+  expect(explorerModes(routes, getPeriod("all"))).toEqual(["all", "land", "run", "walk", "swim"]);
+  expect(explorerModes(routes.filter((r) => r.type !== "walk"), getPeriod("all"))).toEqual(["all", "run", "swim"]);
+});
+
+test("une période sans tracé garde uniquement le sélecteur de période", () => {
+  render(<Filters route={{ mode: "all", range: "2026" }} years={["2026"]} period={getPeriod("2026")} modes={[]} />);
+  expect(screen.queryByRole("group", { name: "Sport" })).toBeNull();
+  expect(screen.getByRole("combobox", { name: "Période" })).toBeVisible();
 });
