@@ -111,19 +111,24 @@ function Comparison({ summary, type }) {
   );
 }
 
-export function HeartSummary({ rows, readings }) {
+function validReadings(readings = []) {
+  return new Map(
+    readings.filter((item) => Number.isFinite(item.bpm) && item.bpm > 0).map((item) => [String(item.id), item]),
+  );
+}
+
+function HeartMetrics({ rows, index }) {
   const [choice, setChoice] = useState("");
   const enriched = useMemo(() => {
-    const index = new Map(readings.map((item) => [String(item.id), item]));
     return rows.map((row) => {
       const reading = index.get(String(row.id));
       return { ...row, bpm: reading?.bpm, peak: reading?.peak };
     });
-  }, [rows, readings]);
+  }, [rows, index]);
   const available = types.filter((t) => enriched.some((r) => r.type === t && r.bpm > 0));
   const type = available.includes(choice) ? choice : available[0];
   const summary = useMemo(() => summarizeHeart(enriched, type), [enriched, type]);
-  if (!summary) return <p>Aucune mesure pour ce sport sur la période sélectionnée.</p>;
+  if (!summary) return null;
   const count = enriched.filter((r) => r.type === type).length;
   return (
     <div className="heart-body">
@@ -224,7 +229,21 @@ export function HeartRate({ rows, sessions, period, revision, token }) {
       setBusy(false);
     }
   };
+  const index = useMemo(() => validReadings(data?.readings), [data?.readings]);
+  const measured = rows.some((row) => index.has(String(row.id)));
   if (!data?.connected && !error) return null;
+  if (data?.enabled && !measured && !error && !busy) {
+    // Si aucune période ne permet d’ouvrir les réglages, conserver un accès à la synchronisation.
+    if (sessions.some((row) => index.has(String(row.id)))) return null;
+    if (!settings) {
+      return (
+        <div>
+          <button className="text-btn" onClick={() => setSettings(true)}>Gérer le suivi cardiaque</button>
+          {notice && <small role="status">{notice}</small>}
+        </div>
+      );
+    }
+  }
   return (
     <section className="panel heart" aria-label="Fréquence cardiaque">
       <div className="panel-head">
@@ -249,7 +268,7 @@ export function HeartRate({ rows, sessions, period, revision, token }) {
           </button>
         )}
       </div>
-      {data?.enabled && <HeartSummary rows={rows} readings={data.readings} />}
+      {data?.enabled && measured && <HeartMetrics rows={rows} index={index} />}
       {data?.connected && (!data.enabled || settings) && (
         <div className="heart-settings">
           {data.enabled && (

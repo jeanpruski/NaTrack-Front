@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { apiGet, apiJson } from "../utils/api";
 import { heartSeries, summarizeHeart } from "../utils/heartRate";
-import { HeartRate, HeartSummary } from "./HeartRate";
+import { HeartRate } from "./HeartRate";
 
 jest.mock("../utils/api", () => ({ apiGet: jest.fn(), apiJson: jest.fn() }));
 
@@ -53,14 +53,16 @@ test("les moyennes ignorent les mesures absentes, la comparaison écarte les all
   ]);
 });
 
-test("la sélection Tout sépare la marche et la course, les points sont accessibles et sans zéros fictifs", () => {
+test("la sélection Tout sépare la marche et la course, les points sont accessibles et sans zéros fictifs", async () => {
+  apiGet.mockResolvedValueOnce({
+    enabled: true, connected: true, readings: [...readings, { id: "walk", bpm: 97, peak: null }],
+  });
   render(
-    <HeartSummary
+    <HeartRate {...props}
       rows={[...sessions, { ...sessions[0], id: "walk", type: "walk" }]}
-      readings={[...readings, { id: "walk", bpm: 97, peak: null }]}
     />,
   );
-  expect(screen.getByText("157,5", { selector: "strong" })).toBeVisible();
+  expect(await screen.findByText("157,5", { selector: "strong" })).toBeVisible();
   expect(screen.getByText("−5")).toBeVisible();
   fireEvent.focus(screen.getByRole("button", { name: /janvier 2026/ }));
   expect(screen.getByText(/160 bpm · 1 séance/)).toBeVisible();
@@ -88,4 +90,27 @@ test("le suivi privé ne démarre qu’après activation, effacement à confirme
   expect(await screen.findByText("Activer et importer")).toBeVisible();
   expect(apiJson).toHaveBeenCalledWith("DELETE", "/me/cardio", null, "fixture");
   expect(screen.queryByText("157,5", { selector: "strong" })).toBeNull();
+});
+
+test("le bloc entier disparaît sans mesure sur la sélection et revient sur une séance mesurée", async () => {
+  apiGet.mockResolvedValueOnce({ connected: true, enabled: true, readings });
+  const { rerender } = render(<HeartRate {...props} />);
+  expect(await screen.findByText("Gérer")).toBeVisible();
+  for (const rows of [[], [{ id: "swim", type: "swim" }], [{ id: "other", type: "run" }]]) {
+    rerender(<HeartRate {...props} rows={rows} />);
+    expect(screen.queryByRole("region", { name: "Fréquence cardiaque" })).toBeNull();
+    expect(screen.queryByText("Gérer")).toBeNull();
+    expect(screen.queryByText("Privé")).toBeNull();
+  }
+  rerender(<HeartRate {...props} rows={[sessions[0]]} />);
+  expect(screen.getByText("Gérer")).toBeVisible();
+});
+
+test("sans aucune mesure valide, la synchronisation reste accessible sans panneau vide", async () => {
+  apiGet.mockResolvedValueOnce({ connected: true, enabled: true, readings: [{ id: "0", bpm: 0 }] });
+  render(<HeartRate {...props} />);
+  const manage = await screen.findByText("Gérer le suivi cardiaque");
+  expect(screen.queryByRole("region", { name: "Fréquence cardiaque" })).toBeNull();
+  fireEvent.click(manage);
+  expect(screen.getByText("Actualiser depuis Strava")).toBeVisible();
 });
