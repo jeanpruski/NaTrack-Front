@@ -604,6 +604,7 @@ export default function App() {
                   onMap={gps.routes.length > 0 && !byTime ? () => go({ view: "carte" }) : null}
                 />}
                 {!reports && <VolumeChart {...{ rows, period, byTime, mode }} />}
+                {own && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
                 {own && token && <HeartRate key={user.id} {...{ rows, sessions, period, revision, token }} />}
               </>
             )}
@@ -619,7 +620,6 @@ export default function App() {
             {overview && rows.length > 0 && stats.timedCount === 0 && (
               <small className="coverage">Aucune durée renseignée pour cette sélection.</small>
             )}
-            {own && overview && <WeeklyRhythm rows={rows} period={period} byTime={byTime} />}
             {(overview || journal) && <History listKey={urlFor(route)} {...historyProps} />}
           </div>
         )}
