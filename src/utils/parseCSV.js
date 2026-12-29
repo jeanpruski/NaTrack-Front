@@ -143,15 +143,21 @@ export function readActivities(text, distanceUnit) {
     if (!values || !sport || (isStrava && !external) || (external && !/^[1-9]\d{0,18}$/.test(external)))
       continue;
 
+    const elapsed_s = secondsOf(row[elapsed]);
+    const link = external ? {
+      strava_activity_id: external,
+      start_datetime: values.start_datetime,
+      ...(values.start_datetime && elapsed_s > 0 && elapsed_s <= 4294967295 ? { elapsed_s } : {}),
+    } : {};
     if (sport === "strength") {
-      const duration_s = secondsOf(row[elapsed]) || secondsOf(row[moving]);
+      const duration_s = elapsed_s || secondsOf(row[moving]);
       if (duration_s > 0 && duration_s <= 4294967295) {
         rows.push({
           date: values.date,
           type: sport,
           distance: 0,
           duration_s,
-          ...(external ? { strava_activity_id: external, start_datetime: values.start_datetime } : {}),
+          ...link,
         });
       }
       continue;
@@ -169,13 +175,13 @@ export function readActivities(text, distanceUnit) {
     const kmh = numeric(row[speed]);
     const speedKmh = kmh > 0 ? kmh : numeric(row[metersPerSecond]) * 3.6;
     const duration_s =
-      secondsOf(row[moving]) || secondsOf(row[elapsed]) || secondsFromSpeed(distance, speedKmh);
+      secondsOf(row[moving]) || elapsed_s || secondsFromSpeed(distance, speedKmh);
     rows.push({
       date: values.date,
       type: sport,
       distance,
       duration_s,
-      ...(external ? { strava_activity_id: external, start_datetime: values.start_datetime } : {}),
+      ...link,
     });
   }
   return {

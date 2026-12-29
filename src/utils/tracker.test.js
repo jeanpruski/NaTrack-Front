@@ -97,12 +97,13 @@ test("archives Strava en français, valeurs brutes, identifiants longs et durée
     {
       type: "walk",
       distance: 5325,
+      elapsed_s: 3660,
       duration_s: 3600,
       date: "2025-12-27",
       start_datetime: "2025-12-27 09:00:00",
       strava_activity_id: "12345678909876543",
     },
-    { type: "bike", distance: 14200, duration_s: 1740, date: "2025-02-25",
+    { type: "bike", distance: 14200, duration_s: 1740, elapsed_s: 1800, date: "2025-02-25",
       start_datetime: "2025-02-25 08:00:00", strava_activity_id: "45" },
   ]);
 });
