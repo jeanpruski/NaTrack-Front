@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { Trophy } from "lucide-react";
 import dayjs from "dayjs";
 import { duration, number, sports, types, plural } from "../utils/appUtils";
 
@@ -41,6 +42,15 @@ const titles = {
   year: "Année après année",
 };
 
+function bestPeriodLabel(key, unit, period) {
+  if (unit === "month") return dayjs(key).format("MMMM YYYY");
+  const start = dayjs(period.from && period.from > key ? period.from : key);
+  const sunday = dayjs(key).add(6, "day");
+  const end = period.to && sunday.isAfter(period.to, "day") ? dayjs(period.to) : sunday;
+  if (start.isSame(end, "day")) return start.format("D MMM YYYY");
+  return start.format(start.isSame(end, "month") ? "D" : "D MMM") + " – " + end.format("D MMM YYYY");
+}
+
 function Switch({ label, options, names, selected, change }) {
   return (
     <div className="volume-metric" role="group" aria-label={label}>
@@ -53,7 +63,7 @@ function Switch({ label, options, names, selected, change }) {
   );
 }
 
-export function VolumeChart({ rows, period, byTime, onMonth }) {
+export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
   const [picked, setPicked] = useState("");
   const [measure, setMeasure] = useState(byTime ? "time" : "distance");
   const [focus, setFocus] = useState(null);
@@ -68,6 +78,12 @@ export function VolumeChart({ rows, period, byTime, onMonth }) {
     .map((type) => [type, data.reduce((n, bin) => n + bin[type], 0)])
     .filter(([, n]) => n > 0);
   const max = Math.max(0, ...data.map(sum));
+  const bestTitle = unit === "week" ? "Meilleure semaine" : "Meilleur mois";
+  const peaks =
+    types.includes(mode) && max > 0 && ["week", "month"].includes(unit)
+      ? data.filter((bin) => Math.abs(sum(bin) - max) < 1e-9)
+      : [];
+  const best = peaks.at(-1);
   const barLabel = (n) =>
     time && n >= 3600
       ? Math.floor(n / 3600) + "h" + String(Math.floor(n / 60) % 60).padStart(2, "0")
@@ -99,6 +115,15 @@ export function VolumeChart({ rows, period, byTime, onMonth }) {
             <b>{time ? compact(n) : format(n)}</b>
           </span>
         ))}
+        {best && (
+          <span className="chart-best" role="status">
+            <Trophy size={15} aria-hidden />
+            {bestTitle}
+            <b>{bestPeriodLabel(best.key, unit, period)}</b>
+            <strong>{format(max)}</strong>
+            {peaks.length > 1 && <span>+ {peaks.length - 1} ex æquo</span>}
+          </span>
+        )}
       </div>
       {!max ? (
         <div className="empty">
@@ -118,8 +143,10 @@ export function VolumeChart({ rows, period, byTime, onMonth }) {
               return (
                 <button
                   key={bin.key}
-                  className={total === max ? "peak" : ""}
-                  aria-label={[bin.title, total && format(total), detail].filter(Boolean).join(" · ")}
+                  className={peaks.includes(bin) ? "peak chart-winner" : total === max ? "peak" : ""}
+                  aria-label={[bin.title, total && format(total), detail, peaks.includes(bin) && bestTitle]
+                    .filter(Boolean)
+                    .join(" · ")}
                   disabled={!total}
                   onMouseEnter={() => setFocus(i)}
                   onFocus={() => setFocus(i)}

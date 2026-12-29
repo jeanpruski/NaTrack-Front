@@ -1489,3 +1489,21 @@
   .report-head .month-traces { padding-inline: 16px; }
   .report-head .action-lime { right: 16px; }
 }
+
+.report-chart .legend .chart-best {
+  margin-left: auto;
+  padding: 6px 10px;
+  background: var(--tint);
+  border-radius: 6px;
+  white-space: normal;
+}
+.chart-best svg, .chart-best strong { color: var(--accent); }
+.report-chart .report-bars .chart-winner i {
+  box-shadow: 0 -3px 0 var(--ink);
+}
+.report-chart .chart-winner em {
+  background-image: linear-gradient(0deg, transparent, var(--lime));
+}
+@container (max-width: 600px) {
+  .report-chart .legend .chart-best { margin-left: 0; }
+}

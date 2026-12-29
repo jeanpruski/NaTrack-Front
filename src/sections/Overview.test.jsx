@@ -34,3 +34,38 @@ test("distance, durée et séances empilées, sans les sports à zéro", () => {
     3,
   );
 });
+
+test.each(["run", "walk", "swim", "strength"])(
+  "le meilleur volume suit la mesure et la période en %s",
+  (mode) => {
+    const sessions = [
+      { id: 1, date: "2026-02-02", type: mode, distance: 3000, duration_s: 1800 },
+      { id: 2, date: "2026-01-31", type: mode, distance: 5000, duration_s: 1200 },
+    ];
+    const { container } = render(
+      <VolumeChart rows={sessions} period={period} byTime={mode === "strength"} mode={mode} />,
+    );
+    const best = () => screen.getByRole("status");
+    if (mode !== "strength") {
+      expect(best()).toHaveTextContent(/Meilleur mois.*janvier 2026.*5 km/);
+      fireEvent.click(screen.getByText("Durée"));
+    }
+    expect(best()).toHaveTextContent(/février 2026.*30 min/);
+    fireEvent.click(screen.getByText("Semaine"));
+    expect(best()).toHaveTextContent(/Meilleure semaine.*2 – 8 févr. 2026.*30 min/);
+    fireEvent.click(screen.getByText("Séances"));
+    expect(best()).toHaveTextContent(/1 séance.*ex æquo/);
+    expect(container.querySelectorAll(".chart-winner")).toHaveLength(2);
+  },
+);
+
+test("aucun trophée sur un filtre groupé ou une mesure vide", () => {
+  const props = { rows: [rows[1]], period };
+  const { rerender } = render(<VolumeChart {...props} mode="all" />);
+  expect(screen.queryByRole("status")).toBeNull();
+  rerender(<VolumeChart {...props} mode="land" />);
+  expect(screen.queryByRole("status")).toBeNull();
+  rerender(<VolumeChart {...props} mode="walk" />);
+  fireEvent.click(screen.getByText("Durée"));
+  expect(screen.queryByRole("status")).toBeNull();
+});

@@ -437,14 +437,14 @@ export function Reports({
       )}
       <div className={"report-cols" + (annual ? " annual" : "")}>
         {annual ? (
-          <VolumeChart rows={items} period={period} byTime={time} onMonth={(id) => navigate("mensuel", id)} />
+          <VolumeChart mode={mode} rows={items} period={period} byTime={time} onMonth={(id) => navigate("mensuel", id)} />
         ) : (
           <MonthGrid {...{ items, label, onDay }} visit={navigate} />
         )}
         <Highlights {...{ items, time, annual, paths, bars, onOpen }} visit={navigate} />
         {!annual && <MonthlyRanking {...team} {...{ mode, label }} />}
       </div>
-      {!annual && <VolumeChart rows={items} period={period} byTime={time} />}
+      {!annual && <VolumeChart mode={mode} rows={items} period={period} byTime={time} />}
     </div>
   );
 }
