@@ -734,10 +734,6 @@
 .report-cols .report-line .loss {
   color: var(--danger);
 }
-.bar-unit {
-  font-size: 11px;
-  color: var(--muted);
-}
 .report-bars {
   display: flex;
   align-items: end;
@@ -762,14 +758,56 @@
   width: 63%;
   flex-shrink: 0;
   border-radius: 3px 3px 0 0;
-  background: linear-gradient(0deg, #037bcf, #11d3b1);
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
   transition: height 0.25s ease;
 }
-.report-bars .peak i {
-  background: linear-gradient(var(--lime), #15d6a5);
+.report-bars em {
+  background-image: linear-gradient(0deg, #00457450, transparent);
 }
-.report-bars button:hover i {
-  background: var(--accent);
+.report-bars button:hover i, .report-bars button:focus-visible i {
+  filter: brightness(1.13);
+}
+.report-chart {
+  min-width: 0;
+  container-type: inline-size;
+}
+.report-chart > .report-title {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-chart > .report-title h3 {
+  font: var(--headline);
+  font-size: clamp(24px, 2.4vw, 35px);
+  text-transform: uppercase;
+  margin: 0 auto 0 0;
+}
+.report-chart .report-title .volume-metric { margin: 0; }
+.report-chart .legend { gap: 8px 18px; margin: 14px 0 0; }
+.report-chart .legend span { flex-wrap: wrap; }
+.report > .report-chart, .bilan-hero + .report-chart {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-block: 25px 40px;
+}
+.report-plot { position: relative; }
+.report-plot .chart-tip { z-index: 3; width: min(250px, 100%); }
+.report-plot .chart-tip div { flex-wrap: wrap; }
+.report-bars.dense { gap: 1px; }
+.report-bars.dense i { width: 90%; }
+.report-bars.dense span { white-space: nowrap; font-size: 11px; }
+.report-bars.dense button:first-child span { left: 0; }
+.report-bars.dense button:nth-last-child(-n+2) span { right: 0; }
+.report-bars button small { white-space: nowrap; font-size: 11px; color: var(--muted); }
+@container (max-width: 700px) {
+  .report-chart .report-title h3 { flex-basis: 100%; }
+  .report-chart .report-title .volume-metric button { padding: 6px 8px; font-size: 12px; }
+  .report-chart .report-bars button:not(.peak):not(:focus) small { display: none; }
+}
+@container (max-width: 390px) {
+  .report-chart .report-title .volume-metric button { padding: 6px; font-size: 11px; }
+  .report-chart .report-bars:not(.dense) button:nth-child(even) span { display: none; }
 }
 .report-bars span {
   position: absolute;

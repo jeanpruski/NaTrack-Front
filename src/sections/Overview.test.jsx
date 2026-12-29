@@ -1,0 +1,36 @@
+import React from "react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import { VolumeChart, chartData } from "./Overview";
+import { getPeriod } from "../utils/appUtils";
+
+const rows = [
+  { id: 1, date: "2026-02-01", type: "strength", duration_s: 900 },
+  { id: 2, date: "2026-01-31", type: "walk", distance: 3000, duration_s: null },
+  { id: 3, date: "2026-01-30", type: "run", distance: 5000, duration_s: 1500 },
+];
+const period = getPeriod("2026");
+
+test("la semaine commence le lundi et cumule les sports à cheval sur deux mois", () => {
+  const week = chartData(rows, period, "week").find((bin) => bin.key === "2026-01-26");
+  expect(week).toMatchObject({ run: 5, walk: 3, strength: 0 });
+});
+
+test("distance, durée et séances empilées, sans les sports à zéro", () => {
+  const onMonth = jest.fn();
+  const { container } = render(<VolumeChart rows={rows} period={period} onMonth={onMonth} />);
+  const january = screen.getByRole("button", { name: /janvier 2026.*8 km/ });
+  expect(january.querySelectorAll("em")).toHaveLength(2);
+  fireEvent.click(january);
+  expect(onMonth).toHaveBeenCalledWith(2);
+  fireEvent.click(screen.getByText("Semaine"));
+  fireEvent.click(screen.getByText("Durée"));
+  const week = screen.getByRole("button", { name: /26 janvier.*40 min/ });
+  fireEvent.focus(week);
+  const tip = within(container.querySelector(".chart-tip"));
+  expect(tip.getByText("Renforcement")).toBeVisible();
+  expect(tip.queryByText("Marche")).toBeNull();
+  fireEvent.click(screen.getByText("Séances"));
+  expect(screen.getByRole("button", { name: /26 janvier.*3 séances/ }).querySelectorAll("em")).toHaveLength(
+    3,
+  );
+});

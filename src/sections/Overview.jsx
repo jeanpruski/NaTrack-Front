@@ -1,11 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChartColumn, ChevronDown } from "lucide-react";
+import React, { useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { duration, number, sports, types, landTypes, distanceTypes, km } from "../utils/appUtils";
+import { duration, number, sports, types, plural } from "../utils/appUtils";
 
-const units = { day: "Par jour", week: "Par semaine", month: "Par mois", year: "Par an" };
-
-export function chartData(rows, period, unit, byTime = false) {
+export function chartData(rows, period, unit, byTime = false, count = false) {
   const from = dayjs(period.from || rows[rows.length - 1]?.date).startOf(unit);
   const to = dayjs(period.to || rows[0]?.date).startOf(unit);
   if (!from.isValid() || !to.isValid() || from.isAfter(to)) return [];
@@ -14,6 +11,7 @@ export function chartData(rows, period, unit, byTime = false) {
     const key = cursor.format("YYYY-MM-DD");
     bins.set(key, {
       key,
+      firstId: null,
       label: cursor.format(
         { day: "DD", week: "D MMM", month: from.year() === to.year() ? "MMM" : "MMM YY", year: "YYYY" }[unit],
       ),
@@ -26,177 +24,146 @@ export function chartData(rows, period, unit, byTime = false) {
   for (const row of rows) {
     const bin = bins.get(dayjs(row.date).startOf(unit).format("YYYY-MM-DD"));
     if (!bin) continue;
-    if (byTime) bin[row.type] += row.duration_s || 0;
+    bin.firstId ??= row.id;
+    if (count) bin[row.type]++;
+    else if (byTime) bin[row.type] += row.duration_s || 0;
     else if (row.type !== "strength") bin[row.type] += row.distance / 1000;
   }
   return Array.from(bins.values());
 }
 
-function VolumeBars({ data, shown, unit, byTime }) {
-  const format = (value) => (byTime ? (value ? duration(value) : "0 min") : `${km(Math.round(value * 1000))} km`);
-  const [focus, setFocus] = useState(null);
-  const [width, setWidth] = useState(300);
-  const plot = useRef(null);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(plot.current);
-    return () => observer.disconnect();
-  }, []);
-  const max = Math.max(0.001, ...data.map((d) => shown.reduce((total, key) => total + d[key], 0)));
-  const scale = 10 ** Math.floor(Math.log10(max / 4));
-  const step = byTime
-    ? [1, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1200, 1800, 3600, 7200, 18000, 36000].find(
-        (s) => s * 4 >= max,
-      ) || Math.ceil(max / 14400) * 3600
-    : Math.ceil(max / (4 * scale)) * scale;
-  const tick = (n) => {
-    if (!byTime) return max < 1 ? `${number(n * step * 1000, 2)} m` : `${number(n * step)} km`;
-    if (step < 60) return `${n * step} s`;
-    return step < 3600 ? `${(n * step) / 60} min` : `${(n * step) / 3600} h`;
-  };
-  const stride = Math.max(1, Math.ceil((data.length * (unit === "day" ? 33 : 68)) / width));
-  const selected = data[focus];
-  const visibleSports = (bin) => shown.filter((key) => bin?.[key] > 0);
-  const active = visibleSports(selected);
-  const left = ((focus + 0.5) * 100) / data.length;
+const measures = { distance: "Distance", time: "Durée", count: "Séances" };
+const units = { day: "Jour", week: "Semaine", month: "Mois", year: "Année" };
+const titles = {
+  day: "Jour après jour",
+  week: "De semaine en semaine",
+  month: "De mois en mois",
+  year: "Année après année",
+};
+
+function Switch({ label, options, names, selected, change }) {
   return (
-    <div className={byTime ? "chart time-chart" : "chart"} onMouseLeave={() => setFocus(null)}>
-      <div className="plot" ref={plot}>
-        {[0, 1, 2, 3, 4].map((n) => (
-          <div key={n} className="gridline" style={{ bottom: `${n * 25}%` }}>
-            <span>{tick(n)}</span>
-          </div>
-        ))}
-        {data.map((d, index) => {
-          const label =
-            visibleSports(d)
-              .map((key) => `${sports[key].label} ${format(d[key])}`)
-              .join(", ") || (byTime ? "Aucune durée renseignée" : "Aucune distance");
-          return (
-            <button
-              key={d.key}
-              className="bar"
-              aria-label={`${d.title}, ${label}`}
-              onMouseEnter={() => setFocus(index)}
-              onFocus={() => setFocus(index)}
-              onClick={() => setFocus(index)}
-              onBlur={() => setFocus(null)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setFocus(null);
-              }}
-            >
-              {shown.map(
-                (key) =>
-                  d[key] > 0 && (
-                    <span
-                      key={key}
-                      style={{
-                        height: `${(d[key] * 25) / step}%`,
-                        backgroundColor: sports[key].color,
-                      }}
-                    />
-                  ),
-              )}
-              {index % stride === 0 && <small>{d.label}</small>}
-            </button>
-          );
-        })}
-        {active.length > 0 && (
-          <div className="chart-tip" style={{ left: `clamp(84px, ${left}%, 100% - 84px)` }}>
-            <strong>{selected.title}</strong>
-            {active.map((key) => (
-              <div key={key}>
-                <i style={{ background: sports[key].color }} />
-                {sports[key].label}
-                <b>{format(selected[key])}</b>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="volume-metric" role="group" aria-label={label}>
+      {options.map((key) => (
+        <button key={key} aria-pressed={key === selected} onClick={() => change(key)}>
+          {names[key]}
+        </button>
+      ))}
     </div>
   );
 }
 
-export function VolumeChart({ rows, stats, period, mode, byTime }) {
-  const [timeSelected, setTimeSelected] = useState(false);
-  const mixed = !byTime && stats.timedCount > 0;
-  const showTime = byTime || (mixed && timeSelected);
-  const span = dayjs(period.to || rows[0]?.date).diff(
-    dayjs(period.from || rows[rows.length - 1]?.date),
-    "day",
-  );
-  const options = Object.keys(units).filter(
-    (u) => ({ day: span < 95, week: span < 450, month: span > 31 && span < 3650, year: span > 365 })[u],
-  );
+export function VolumeChart({ rows, period, byTime, onMonth }) {
   const [picked, setPicked] = useState("");
-  const unit = options.includes(picked)
-    ? picked
-    : span < 40
-      ? "day"
-      : span < 150
-        ? "week"
-        : options[0] === "year"
-          ? "year"
-          : "month";
-  const data = useMemo(() => chartData(rows, period, unit, showTime), [rows, period, unit, showTime]);
-  const shown = byTime
-    ? ["strength"]
-    : mode === "land"
-      ? landTypes
-      : mode === "all"
-        ? showTime
-          ? types
-          : distanceTypes
-        : [mode];
+  const [measure, setMeasure] = useState(byTime ? "time" : "distance");
+  const [focus, setFocus] = useState(null);
+  const span = dayjs(period.to || rows[0]?.date).diff(dayjs(period.from || rows.at(-1)?.date), "day");
+  const choices = [...(span < 95 ? ["day"] : []), "week", "month", ...(span > 365 ? ["year"] : [])];
+  const unit = choices.includes(picked) ? picked : span < 40 ? "day" : span < 150 ? "week" : "month";
+  const time = measure === "time" || (byTime && measure === "distance");
+  const count = measure === "count";
+  const data = useMemo(() => chartData(rows, period, unit, time, count), [rows, period, unit, time, count]);
+  const sum = (bin) => types.reduce((n, type) => n + bin[type], 0);
+  const totals = types
+    .map((type) => [type, data.reduce((n, bin) => n + bin[type], 0)])
+    .filter(([, n]) => n > 0);
+  const max = Math.max(0, ...data.map(sum));
+  const barLabel = (n) =>
+    time && n >= 3600
+      ? Math.floor(n / 3600) + "h" + String(Math.floor(n / 60) % 60).padStart(2, "0")
+      : compact(n);
+  const compact = (n) => (count ? n : time ? duration(n, true) : number(n, 2));
+  const format = (n) => (count ? plural(n, "séance") : time ? duration(n) : number(n, 2) + " km");
+  const stride = data.length > 12 ? Math.ceil(data.length / 6) : 1;
+  const dense = data.length > 12;
+  const active = data[focus];
+  const color = (type) => ({ backgroundColor: sports[type].color });
   return (
-    <section className="panel volume">
-      <div className="panel-head">
-        {mixed ? (
-          <div className="volume-metric" role="group" aria-label="Mesure du graphique">
-            <button aria-pressed={!showTime} onClick={() => setTimeSelected(false)}>
-              Distance
-            </button>
-            <button aria-pressed={showTime} onClick={() => setTimeSelected(true)}>
-              Durée
-            </button>
-          </div>
-        ) : (
-          <h2>
-            <ChartColumn />
-            {showTime ? "Durée cumulée" : "Distance parcourue"}
-          </h2>
-        )}
-        <label className="period small">
-          {units[unit]}
-          <ChevronDown size={14} />
-          <select
-            aria-label={showTime ? "Regrouper les durées" : "Regrouper les distances"}
-            value={unit}
-            onChange={(e) => setPicked(e.target.value)}
-          >
-            {options.map((key) => (
-              <option key={key} value={key}>
-                {units[key]}
-              </option>
-            ))}
-          </select>
-        </label>
+    <article className="report-chart">
+      <div className="report-title">
+        <h3>{titles[unit]}</h3>
+        <Switch label="Regroupement" options={choices} names={units} selected={unit} change={setPicked} />
+        <Switch
+          label="Mesure du graphique"
+          options={byTime ? ["time", "count"] : Object.keys(measures)}
+          names={measures}
+          selected={time ? "time" : measure}
+          change={setMeasure}
+        />
       </div>
       <div className="legend">
-        {shown.map((key) => (
-          <span key={key}>
-            <i style={{ background: sports[key].color }} />
-            {sports[key].label}
-            <b>{showTime ? duration(stats.secondsByType[key], true) : `${km(stats[key])} km`}</b>
+        {totals.map(([type, n]) => (
+          <span key={type}>
+            <i style={color(type)} />
+            {sports[type].label}
+            <b>{time ? compact(n) : format(n)}</b>
           </span>
         ))}
       </div>
-      {!rows.length ? (
-        <div className="empty">Aucune séance sur cette période.</div>
+      {!max ? (
+        <div className="empty">
+          {!rows.length ? "Aucune séance sur cette période." : "Aucune durée renseignée."}
+        </div>
       ) : (
-        <VolumeBars data={data} shown={shown} unit={unit} byTime={showTime} />
+        <div className="report-plot" onMouseLeave={() => setFocus(null)}>
+          <div className={"report-bars" + (dense ? " dense" : "")}>
+            {data.map((bin, i) => {
+              const total = sum(bin);
+              const tick =
+                unit === "week" && dense
+                  ? dayjs(i === 0 && period.from ? period.from : bin.key).format("DD/MM")
+                  : bin.label;
+              const parts = types.filter((type) => bin[type] > 0);
+              const detail = parts.map((type) => sports[type].label + " " + format(bin[type])).join(", ");
+              return (
+                <button
+                  key={bin.key}
+                  className={total === max ? "peak" : ""}
+                  aria-label={[bin.title, total && format(total), detail].filter(Boolean).join(" · ")}
+                  disabled={!total}
+                  onMouseEnter={() => setFocus(i)}
+                  onFocus={() => setFocus(i)}
+                  onBlur={() => setFocus(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setFocus(null);
+                  }}
+                  onClick={() => (unit === "month" && onMonth ? onMonth(bin.firstId) : setFocus(i))}
+                >
+                  {!dense && total > 0 && <small>{barLabel(total)}</small>}
+                  <i style={{ height: (100 * total) / max + "%" }}>
+                    {parts.map((type) => (
+                      <em key={type} style={{ ...color(type), height: (100 * bin[type]) / total + "%" }} />
+                    ))}
+                  </i>
+                  {i % stride === 0 && <span>{tick}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {active && sum(active) > 0 && (
+            <div
+              className="chart-tip"
+              style={{ left: "clamp(125px, " + ((focus + 0.5) * 100) / data.length + "%, 100% - 125px)" }}
+            >
+              <strong>{active.title}</strong>
+              {types
+                .filter((type) => active[type] > 0)
+                .map((type) => (
+                  <div key={type}>
+                    <i style={color(type)} />
+                    {sports[type].label}
+                    <b>{format(active[type])}</b>
+                  </div>
+                ))}
+              {totals.length > 1 && (
+                <div>
+                  Total<b>{format(sum(active))}</b>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
-    </section>
+    </article>
   );
 }

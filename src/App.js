@@ -572,7 +572,7 @@ export default function App() {
                   {...{ rows, stats, byTime, mode, period, gps, profile }}
                   onMap={mapAvailable && !byTime ? () => go({ view: "carte" }) : null}
                 />}
-                <VolumeChart {...{ rows, stats, period, mode, byTime }} />
+                {!reports && <VolumeChart {...{ rows, period, byTime }} />}
                 <Progression
                   {...{ rows, matching, period, byTime, mode }}
                   onOpen={showActivity}

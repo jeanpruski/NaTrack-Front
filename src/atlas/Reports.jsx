@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { SportIcon } from "../components/Sport";
 import { rankingFor } from "../sections/GlobalDashboard";
+import { VolumeChart } from "../sections/Overview";
 import { Medal } from "../sections/Scoreboard";
 import { apiGet } from "../utils/api";
 import {
@@ -272,46 +273,6 @@ export function yearBars(items, time) {
     return { rows, month: dayjs().month(i).startOf("month"), value: metric(statsFor(rows), time) };
   });
 }
-function YearChart({ bars, time, visit }) {
-  const [count, toggle] = useState(false);
-  const totals = bars.map((b) => (count ? b.rows.length : b.value));
-  const max = Math.max(1, ...totals);
-  return (
-    <article>
-      <div className="report-title">
-        <h3>De mois en mois</h3>
-        <div className="volume-metric">
-          {[time ? "Durée" : "Distance", "Séances"].map((s, i) => (
-            <button key={i} aria-pressed={count === !!i} onClick={() => toggle(!!i)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="bar-unit">{count ? "Séances" : time ? "Heures" : "Kilomètres"}</div>
-      <div className="report-bars">
-        {bars.map(({ rows, month }, i) => {
-          const n = totals[i];
-          const title = month.format("MMMM") + " · " + (count ? plural(n, "séance") : format(n, time));
-          return (
-            <button
-              key={i}
-              className={n === max ? "peak" : ""}
-              disabled={!rows.length}
-              aria-label={title}
-              title={title}
-              onClick={() => visit("mensuel", rows[0].id)}
-            >
-              <small>{n ? (count ? n : time ? number(n / 3600, 1) : km(n)) : ""}</small>
-              <i style={{ height: (100 * n) / max + "%" }} />
-              <span>{month.format("MMM")}</span>
-            </button>
-          );
-        })}
-      </div>
-    </article>
-  );
-}
 function Highlights({ items, time, annual, paths, bars, visit, onOpen }) {
   const longest = items
     .filter((r) => (time ? r.duration_s : r.distance))
@@ -381,6 +342,7 @@ export function Reports({
   gps,
   explore,
   mode,
+  period,
   chooseMonth,
   visit,
   onOpen,
@@ -475,21 +437,14 @@ export function Reports({
       )}
       <div className={"report-cols" + (annual ? " annual" : "")}>
         {annual ? (
-          <YearChart {...{ bars, time }} visit={navigate} />
+          <VolumeChart rows={items} period={period} byTime={time} onMonth={(id) => navigate("mensuel", id)} />
         ) : (
           <MonthGrid {...{ items, label, onDay }} visit={navigate} />
         )}
         <Highlights {...{ items, time, annual, paths, bars, onOpen }} visit={navigate} />
         {!annual && <MonthlyRanking {...team} {...{ mode, label }} />}
       </div>
-      {prime && (
-        <div className="geo-credit">
-          Localités estimées ·{" "}
-          <a href="/atlas/SOURCES.txt" rel="noreferrer" target="_blank">
-            GeoNames · CC BY 4.0
-          </a>
-        </div>
-      )}
+      {!annual && <VolumeChart rows={items} period={period} byTime={time} />}
     </div>
   );
 }
