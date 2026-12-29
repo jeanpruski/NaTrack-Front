@@ -266,9 +266,7 @@ nav { align-items: stretch; }
 .days button[aria-pressed=true] { outline: 2px solid var(--accent); }
 .days button span { display: flex; justify-content: center; gap: 2px; position: absolute; bottom: 5px; inset-inline: 0; }
 .days i { width: 6px; height: 6px; }
-.personal > .goal + details, .personal details .goal { margin-top: 18px; }
-.goal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
-.goal svg, summary svg { display: inline-block; margin-right: 6px; }
+summary svg { display: inline-block; margin-right: 6px; }
 progress { appearance: none; border: 0; background: var(--line); overflow: hidden; border-radius: 6px; width: 100%; height: 7px; }
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: #10b981; border-radius: 6px; }

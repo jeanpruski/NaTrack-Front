@@ -2,8 +2,6 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { History } from "../components/History";
 import { Ranking } from "./GlobalDashboard";
-import { DistanceGoals } from "./Dashboard";
-import { statsFor } from "../utils/appUtils";
 import { WeeklyRhythm, weeklyRhythm } from "./WeeklyRhythm";
 
 const users = [{ id: "1", name: "Alex" }, { id: "2", name: "Alex" }];
@@ -67,21 +65,6 @@ test("chaque profil démarre replié pour les autres membres et les visiteurs", 
   expect(history()).toBeNull();
   expect(screen.getByText("Fil des activités")).toBeVisible();
   expect(screen.getByRole("searchbox")).toBeVisible();
-});
-
-test("le bilan conserve les objectifs sans les statistiques de la période", () => {
-  const runs = [
-    { ...rows[0], date: "2026-12-10" },
-    { ...rows[0], id: "c", date: "2026-11-08", distance: 8000 },
-  ];
-  render(<DistanceGoals total={statsFor(runs).total} profile={user} />);
-  expect(screen.queryByText("Statistiques de la période")).toBeNull();
-  expect(screen.queryByText("Distance moyenne")).toBeNull();
-  expect(screen.getAllByRole("progressbar", { hidden: true })[0]).toHaveAttribute("value", "13000");
-  expect(screen.getByText("Objectifs de distance")).toBeInTheDocument();
-  expect(screen.queryByText("Records de la période")).toBeNull();
-  expect(screen.queryByText(/meilleure semaine|série la plus longue/i)).toBeNull();
-  expect(screen.queryByText(/(nov|déc).*2026/i)).toBeNull();
 });
 
 test("le rythme compte les semaines vides et partielles, les doublés et les séances sans durée", () => {
