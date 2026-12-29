@@ -8,6 +8,7 @@ export const sports = {
   run: { label: "Course", color: "#11b981" },
   walk: { label: "Marche", color: "#a7d832" },
   swim: { label: "Natation", color: "#38baf1" },
+  bike: { label: "Vélo", color: "#ff963d" },
   strength: { label: "Renforcement", color: "#a68af6" },
 };
 export const types = Object.keys(sports);
@@ -50,6 +51,8 @@ export function normType(value) {
     return "run";
   if (["walk", "walking", "marche", "randonnee", "randonneepedestre", "hike", "hiking"].includes(name))
     return "walk";
+  if (["bike", "ride", "cycling", "velo", "cyclisme", "veloderoute", "vtt", "gravel",
+    "velogravel", "gravelride", "mountainbikeride", "velotoutterrain"].includes(name)) return "bike";
   if (["swim", "swimming", "natation", "nage"].includes(name)) return "swim";
   if (
     [
@@ -135,6 +138,7 @@ export function statsFor(rows) {
     run: 0,
     walk: 0,
     swim: 0,
+    bike: 0,
   };
   for (const s of rows) {
     result.days.add(s.date);

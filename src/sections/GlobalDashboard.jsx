@@ -11,7 +11,7 @@ export function rankingFor(
   byTime = rows.length > 0 && rows.every((r) => r.type === "strength"),
 ) {
   const members = new Map(
-    users.map((u) => [u.id, { ...u, count: 0, distance: 0, run: 0, walk: 0, swim: 0, strength: 0 }]),
+    users.map((u) => [u.id, { ...u, count: 0, distance: 0, run: 0, walk: 0, swim: 0, bike: 0, strength: 0 }]),
   );
   for (const session of rows) {
     const member = members.get(session.user_id);

@@ -299,18 +299,18 @@ nav button[aria-current]::after { background: linear-gradient(90deg, #0ea5e9, #6
 }
 @media (max-width: 570px) {
   .feed .panel-head { gap: 4px; }
-  .filters .sports { display: grid; grid-template-columns: .81fr 1.27fr 1fr 1fr 1.05fr .85fr; }
+  .filters .sports { display: grid; grid-template-columns: .69fr 1.25fr 1fr 1fr 1.12fr .7fr .87fr; }
   .filters .sports button { font-size: 10.5px; padding-inline: 1px; }
   .summary-data .total { font-size: clamp(32px, 9.5vw, 44px); }
   .summary-title { font-size: 12px; }
 }
 @media (max-width: 410px) {
-  .filters .sports { grid-template-columns: .8fr 1.3fr 1fr 1fr 1.1fr .9fr; }
+  .filters .sports { grid-template-columns: .66fr 1.24fr .96fr .98fr 1.1fr .68fr .83fr; }
   .filters .sports button { font-size: 10px; }
   .feed .panel-head h2 svg { display: none; }
 }
 @media (max-width: 360px) {
-  .toolbar .filters .sports { height: auto; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
+  .toolbar .filters .sports { height: auto; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; }
   .filters .sports button { flex-direction: row; font-size: 11px; height: 36px; gap: 4px; }
   .feed .panel-head h2 { font-size: 14px; }
   .recover-year input { width: 90px; }

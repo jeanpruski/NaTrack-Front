@@ -64,7 +64,7 @@ test("la marche reste distincte dans les URL, les agrégats et le classement", (
   expect(chart[19].walk).toBe(5);
   expect(chart[18].swim).toBe(0.5);
   expect(chartData(rows, period, "month")[0]).toMatchObject({ run: 7, walk: 5, swim: 0.5 });
-  expect(normType("Ride")).toBeNull();
+  expect(normType("Ride")).toBe("bike");
   expect(parseModeParam("walk")).toBe("walk");
   window.history.replaceState({}, "", "/user/marie?mode=walk&range=2025");
   expect(urlFor(readRoute())).toBe("/user/marie?mode=walk&range=2025");
@@ -91,7 +91,7 @@ test("archives Strava en français, valeurs brutes, identifiants longs et durée
       '12345678909876543,"27 déc. 2025, 09:00:00","Sortie, parc",Marche,3660,"5,32",3600,5324.8\n' +
       '45,"25 févr. 2025, 08:00:00",Test,Vélo,1800,14.20,1740,14200'
   );
-  expect(result.ignored).toBe(1);
+  expect(result.ignored).toBe(0);
   expect(result.rows).toEqual([
     {
       type: "walk",
@@ -101,6 +101,8 @@ test("archives Strava en français, valeurs brutes, identifiants longs et durée
       start_datetime: "2025-12-27 09:00:00",
       strava_activity_id: "12345678909876543",
     },
+    { type: "bike", distance: 14200, duration_s: 1740, date: "2025-02-25",
+      start_datetime: "2025-02-25 08:00:00", strava_activity_id: "45" },
   ]);
 });
 
@@ -345,4 +347,19 @@ test("un résumé public synchronisé compte une seule fois et seul son auteur v
   expect(personalFeed([summary], [detail], "1")).toEqual([detail]);
   expect(personalFeed([summary], [detail], "2")).toEqual([summary]);
   expect(statsFor(personalFeed([summary], [detail], "1")).total).toBe(3000);
+});
+
+test("vélo extérieur, CSV Strava, classements et filtres GPS", () => {
+  for (const sport of ["Vélo", "VTT", "GravelRide", "MountainBikeRide"]) expect(normType(sport)).toBe("bike");
+  for (const sport of ["EBikeRide", "Vélo électrique", "VirtualRide", "EMountainBikeRide", "IndoorRide"])
+    expect(normType(sport)).toBeNull();
+  const csv = "Activity ID,Activity Date,Activity Type,Sport Type,Trainer,Distance\n" +
+    "1,2026-03-12,Ride,Ride,false,20\n2,2026-03-12,Ride,VirtualRide,false,12\n" +
+    "3,2026-03-12,Ride,Ride,true,7\n4,2026-03-12,Ride,EBikeRide,false,12";
+  const { rows } = readActivities(csv);
+  expect(rows).toHaveLength(1);
+  expect(statsFor(rows)).toMatchObject({ bike: 20000, total: 20000 });
+  expect(matchesSport("bike", "land")).toBe(false);
+  expect(matchesSport("bike", "all")).toBe(true);
+  expect(rankingFor([{ id: "a" }], [{ ...rows[0], user_id: "a" }])[0].bike).toBe(20000);
 });

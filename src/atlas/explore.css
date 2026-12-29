@@ -1550,3 +1550,13 @@
 @container (max-width: 600px) {
   .report-chart .legend .chart-best { margin-left: 0; }
 }
+
+@media (max-width: 570px) {
+  .filters .sports:not(:has(button:nth-child(7))) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .form .sports .sport-full { display: none; }
+  .form .sports .sport-short { display: inline; }
+  .form .sports button { font-size: 11px; min-width: 0; }
+}

@@ -547,6 +547,8 @@ h1,
 .cell-sport.walk {
   color: #708400;
 }
+.cell-sport.bike { color: #c85800; }
+.dark .cell-sport.bike { color: #ffae67; }
 .cell-sport.swim {
   color: #0887ee;
 }

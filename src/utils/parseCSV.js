@@ -95,6 +95,8 @@ export function readActivities(text, distanceUnit) {
   const id = isStrava ? activityId : index("strava activity id", "id strava");
   let date = index("date", "date de l activite", "activity date", "start date local");
   let type = index("type", "sport", "activity type", "type d activite", "type de l activite", "sport type");
+  const preciseSport = index("sport type", "type de sport");
+  const indoor = index("trainer", "indoor", "home trainer", "en interieur", "entrainement en salle");
   const meters = index("distance m", "metrage m", "distance metres", "distance meters", "metrage");
   const km = index("distance km");
   const distances = headers.flatMap((name, i) => (name === "distance" ? [i] : []));
@@ -135,7 +137,8 @@ export function readActivities(text, distanceUnit) {
   const rows = [];
   for (const row of lines) {
     const values = readDate(row[date]);
-    const sport = normType(row[type] || (!isStrava && "swim"));
+    const sport = normType((isStrava && row[preciseSport]) || row[type] || (!isStrava && "swim"));
+    if (sport === "bike" && ["1", "oui", "vrai", "true", "yes"].includes(clean(row[indoor]))) continue;
     const external = row[id];
     if (!values || !sport || (isStrava && !external) || (external && !/^[1-9]\d{0,18}$/.test(external)))
       continue;

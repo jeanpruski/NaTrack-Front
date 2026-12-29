@@ -49,7 +49,7 @@ test("les filtres commencent par Tout et l’année courante", () => {
   render(<Filters route={route} years={[route.range]} period={getPeriod(route.range)} />);
   const buttons = within(screen.getByRole("group", { name: "Sport" })).getAllByRole("button");
   expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
-    "Tout", "Terrestre", "Course", "Marche", "Natation", "Renforcement",
+    "Tout", "Terrestre", "Course", "Marche", "Natation", "Vélo", "Renforcement",
   ]);
   expect(buttons.filter((b) => b.getAttribute("aria-pressed") === "true")).toEqual([buttons[0]]);
   expect(screen.getByRole("combobox", { name: "Période" })).toHaveValue(String(new Date().getFullYear()));

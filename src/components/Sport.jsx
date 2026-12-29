@@ -1,8 +1,9 @@
 import React from "react";
-import { Dumbbell, Footprints, LayoutGrid } from "lucide-react";
+import { Bike, Dumbbell, Footprints, LayoutGrid } from "lucide-react";
 import { filterModes, sports, types } from "../utils/appUtils";
 
 export function SportIcon({ type, size = 20 }) {
+  if (type === "bike") return <Bike size={size} aria-hidden />;
   if (type === "strength") return <Dumbbell size={size} aria-hidden />;
   if (type === "land") return <Footprints size={size} aria-hidden />;
   if (type === "all") return <LayoutGrid size={size} aria-hidden />;

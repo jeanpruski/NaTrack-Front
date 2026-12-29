@@ -35,7 +35,7 @@ test("distance, durée et séances empilées, sans les sports à zéro", () => {
   );
 });
 
-test.each(["run", "walk", "swim", "strength"])(
+test.each(["run", "walk", "swim", "bike", "strength"])(
   "le meilleur volume suit la mesure et la période en %s",
   (mode) => {
     const sessions = [

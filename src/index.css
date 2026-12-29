@@ -226,7 +226,7 @@ nav { align-items: stretch; }
 .member strong, .name { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .member small { margin-top: 1px; }
 .chev { color: var(--muted); opacity: .6; }
-.rank-split { display: grid; grid-template-columns: repeat(3, 1fr) 1.15fr; width: 61%; }
+.rank-split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 1.25fr; width: 61%; }
 .rank-split span { flex-wrap: wrap; }
 .rank-split b { flex-basis: 100%; padding-left: 15px; }
 .full .rank { min-height: 70px; }
@@ -244,6 +244,8 @@ nav { align-items: stretch; }
 .name { max-width: 100%; }
 .sport-icon { border-radius: 50%; width: 39px; height: 39px; display: grid; place-items: center; flex-shrink: 0; }
 .run { background: #def8ed; color: #07835c; }
+.bike { background: #ffebd9; color: #b04a00; }
+.dark .bike { color: #ffae67; background: #472809; }
 .swim { background: #def4ff; color: #0784be; }
 .walk { background: #eff8d7; color: #608717; }
 .strength { background: #f0eafe; color: #7353bc; }
