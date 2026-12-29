@@ -21,7 +21,7 @@ import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
 import { apiGet, apiJson } from "./utils/api";
 import { canChangeSession, currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
-import { defaultRecap, explorerModes, isExplorerView, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
+import { defaultRecap, explorerModes, isExplorerView, profileModes, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
@@ -94,12 +94,16 @@ export default function App() {
     );
   const routeOwner = !!routeSession?.strava_activity_id && String(routeSession.user_id) === String(user?.id);
   const filterPeriod = useMemo(() => getPeriod(range), [range]);
+  const profileRows = useMemo(
+    () => profile ? sessions.filter((row) => row.user_id === profile.id) : sessions,
+    [sessions, profile],
+  );
   const historyRows = useMemo(() => {
-    if (profile) return sessions.filter((row) => row.user_id === profile.id && row.type !== "strength");
+    if (profile) return profileRows.filter((row) => row.type !== "strength");
     if (!routeOwner) return [];
     return data.ownRows.filter((row) => matchesSport(row.type, requested.mode) &&
       (!filterPeriod.from || (row.date >= filterPeriod.from && row.date <= filterPeriod.to)));
-  }, [profile, sessions, data.ownRows, routeOwner, requested.mode, filterPeriod]);
+  }, [profile, profileRows, data.ownRows, routeOwner, requested.mode, filterPeriod]);
   const tracks = useTracks(
     historyRows,
     (profile && (own || user?.tracker_active !== false)) || routeOwner ? token : "",
@@ -110,41 +114,40 @@ export default function App() {
   const mapAvailable = !!profile && tracks.allRoutes.length > 0;
   const wantsExplorer = isExplorerView(requested.view);
   const explorer = mapAvailable && wantsExplorer;
-  const modes = useMemo(() => explorer ? explorerModes(tracks.allRoutes, filterPeriod) : undefined,
-    [explorer, tracks.allRoutes, filterPeriod]);
-  const route = explorer
-    ? { ...requested, mode: modes.includes(requested.mode) ? requested.mode : modes[0] || "all" }
-    : wantsExplorer ? routeForUser({ ...selection, view: undefined }, user) : requested;
-  const { mode } = route;
-  const view = route.view ?? (isProfile ? defaultRecap(range) : undefined);
+  const baseRoute = wantsExplorer && !explorer ? routeForUser({ ...selection, view: undefined }, user) : requested;
+  const view = baseRoute.view ?? (isProfile ? defaultRecap(range) : undefined);
   const reports = view === "mensuel" || view === "annuel";
+  const period = useMemo(() => {
+    if (!reports) return filterPeriod;
+    const size = view === "annuel" ? 4 : 7;
+    const available = profileRows.filter(row => !filterPeriod.from ||
+      (row.date >= filterPeriod.from && row.date <= filterPeriod.to));
+    const selected = available.find(row => row.id === focusRoute) || available[0];
+    return selected ? getPeriod(selected.date.slice(0, size)) : filterPeriod;
+  }, [reports, filterPeriod, profileRows, view, focusRoute]);
+  const modes = useMemo(() => {
+    if (!profile) return undefined;
+    return explorer ? explorerModes(tracks.allRoutes, period) : profileModes(profileRows, period);
+  }, [profile, explorer, tracks.allRoutes, profileRows, period]);
+  const route = modes && !modes.includes(baseRoute.mode)
+    ? { ...baseRoute, mode: modes[0] || "all" }
+    : baseRoute;
+  const { mode } = route;
   const isAdmin = user?.role === "admin" && !!user.tracker_active;
   const canEdit = profile && (own || isAdmin);
   const includeSport = useCallback(
     (row) => (!explorer || row.type !== "strength") && matchesSport(row.type, mode),
     [explorer, mode],
   );
-  const matching = useMemo(
-    () => sessions.filter((s) => (!profile || s.user_id === profile.id) && includeSport(s)),
-    [sessions, profile, includeSport],
-  );
+  const matching = useMemo(() => profileRows.filter(includeSport), [profileRows, includeSport]);
   const ownMatching = useMemo(
     () => data.ownRows.filter(includeSport),
     [data.ownRows, includeSport],
   );
   const years = useMemo(
-    // Un lien vers une année ne doit pas être réinitialisé par le sport préféré avant le chargement GPS.
-    () => wantsExplorer ? filterYears(historyRows, []) : filterYears(matching, ownMatching),
-    [wantsExplorer, historyRows, matching, ownMatching],
+    () => profile ? filterYears(profileRows, []) : filterYears(matching, ownMatching),
+    [profile, profileRows, matching, ownMatching],
   );
-  const period = useMemo(() => {
-    if (!reports) return filterPeriod;
-    const size = view === "annuel" ? 4 : 7;
-    const available = matching.filter(row => !filterPeriod.from ||
-      (row.date >= filterPeriod.from && row.date <= filterPeriod.to));
-    const selected = available.find(row => row.id === focusRoute) || available[0];
-    return selected ? getPeriod(selected.date.slice(0, size)) : filterPeriod;
-  }, [reports, filterPeriod, matching, view, focusRoute]);
   const { from, to } = period;
   const rows = useMemo(
     () => (from ? matching.filter((s) => s.date >= from && s.date <= to) : matching),
@@ -592,7 +595,7 @@ export default function App() {
               </div>
             )}
             {profile && ((explorer && modes.length > 0) || reports) && (
-              <Exploration key={urlFor(route)} {...{gps,period,view,rows,matching,mode,visit,users,revision,own}}
+              <Exploration key={urlFor(route)} {...{gps,period,view,rows,matching,profileRows,mode,visit,users,revision,own}}
                 token={user?.tracker_active ? token : ""}
                 focus={focusRoute} onOpen={showActivity} onDay={showDay} onProfile={openProfile}
                 chooseMonth={range => go({view:"mensuel", range},true)}/>

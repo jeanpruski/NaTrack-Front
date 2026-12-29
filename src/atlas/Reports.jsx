@@ -305,6 +305,7 @@ function Highlights({ items, time, annual, paths, bars, visit, onOpen }) {
 export function Reports({
   rows,
   matching,
+  profileRows,
   gps,
   explore,
   mode,
@@ -319,7 +320,7 @@ export function Reports({
   const items = rows;
   const label = rows[0]?.date.slice(0, annual ? 4 : 7);
   if (!label) return null;
-  const keys = annual ? [] : [...new Set(matching
+  const keys = annual ? [] : [...new Set(profileRows
     .filter(r => r.date.startsWith(label.slice(0, 4)))
     .map(r => r.date.slice(0, 7)))];
   const last = dayjs(label + (annual ? "-01-01" : "-01"))

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppHeader, Filters } from "./AppHeader";
 import { Ranking } from "./GlobalDashboard";
 import { getPeriod } from "../utils/appUtils";
-import { explorerModes, readRoute, routeForUser } from "../utils/routing";
+import { explorerModes, profileModes, readRoute, routeForUser } from "../utils/routing";
 
 test("le logo est le seul accès à l’accueil, avec ou sans connexion", () => {
   const navigate = jest.fn();
@@ -106,4 +106,19 @@ test("une période sans tracé garde uniquement le sélecteur de période", () =
   render(<Filters route={{ mode: "all", range: "2026" }} years={["2026"]} period={getPeriod("2026")} modes={[]} />);
   expect(screen.queryByRole("group", { name: "Sport" })).toBeNull();
   expect(screen.getByRole("combobox", { name: "Période" })).toBeVisible();
+});
+
+test("le profil ne propose que les sports pratiqués, même sans GPS ou sans durée", () => {
+  const sessions = [
+    { type: "walk", date: "2025-12-31" },
+    { type: "strength", date: "2026-01-01" },
+    { type: "run", date: "2026-01-02" },
+    { type: "bike", date: "2026-02-01" },
+    { type: "run", date: "2026-01-15" },
+  ];
+  expect(profileModes(sessions, getPeriod("2026"))).toEqual(["all", "run", "bike", "strength"]);
+  expect(profileModes(sessions, getPeriod("2026-02"))).toEqual(["bike"]);
+  expect(profileModes(sessions, getPeriod("2025"))).toEqual(["walk"]);
+  expect(profileModes(sessions, getPeriod("all"))).toEqual(["all", "land", "run", "walk", "bike", "strength"]);
+  expect(profileModes(sessions, getPeriod("2024"))).toEqual([]);
 });

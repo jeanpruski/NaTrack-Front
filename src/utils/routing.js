@@ -1,4 +1,4 @@
-import { currentYear, distanceTypes, filterModes } from "./appUtils";
+import { currentYear, distanceTypes, filterModes, types } from "./appUtils";
 
 export const slug = (user) =>
   String(user.slug || user.name || user.id)
@@ -12,16 +12,18 @@ export const parseModeParam = (value) => (filterModes.includes(value) ? value : 
 
 export const isExplorerView = (view) => ["carte", "chemins", "villes", "lieu"].includes(view);
 
-// Toujours partir des tracés autorisés, avant de filtrer par sport.
-export function explorerModes(routes, { from, to }) {
+// Calculer les choix avant le filtrage par sport, pour pouvoir passer d’un sport à l’autre.
+export function profileModes(rows, { from, to }, supported = types) {
   const available = new Set();
-  for (const row of routes) {
+  for (const row of rows) {
     if (!from || (row.date >= from && row.date <= to)) available.add(row.type);
   }
-  const modes = distanceTypes.filter((type) => available.has(type));
+  const modes = supported.filter((type) => available.has(type));
   if (modes.length < 2) return modes;
   return available.has("run") && available.has("walk") ? ["all", "land", ...modes] : ["all", ...modes];
 }
+
+export const explorerModes = (routes, period) => profileModes(routes, period, distanceTypes);
 
 // Sans filtre dans le lien, la sélection suit le compte, même après une connexion ou une déconnexion.
 export function routeForUser(route, user) {

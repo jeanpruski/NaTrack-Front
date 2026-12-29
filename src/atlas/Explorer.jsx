@@ -148,7 +148,7 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
             })}
           </div>
           <div className="legend">
-            {types.map((t) => (
+            {types.filter((t) => items.some((row) => row.type === t)).map((t) => (
               <span key={t}>
                 <i style={{ background: sports[t].color }} />
                 {sports[t].label}
