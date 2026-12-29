@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import {
   activityYears,
+  byRecent,
   filterYears,
   matchesSport,
   km,
@@ -362,4 +363,17 @@ test("vélo extérieur, CSV Strava, classements et filtres GPS", () => {
   expect(matchesSport("bike", "land")).toBe(false);
   expect(matchesSport("bike", "all")).toBe(true);
   expect(rankingFor([{ id: "a" }], [{ ...rows[0], user_id: "a" }])[0].bike).toBe(20000);
+});
+
+test("les activités récentes suivent la date puis le rang horaire, même après connexion", () => {
+  const date = "2026-03-01";
+  const team = [
+    { date, id: "z", recent_order: 2 },
+    { date, id: "a", recent_order: 1 },
+    { date: "2026-03-02", id: "b", recent_order: 3 },
+  ];
+  expect([...team].sort(byRecent).map(r => r.id)).toEqual(["b", "a", "z"]);
+  const detail = { date, user_id: "1", strava_activity_id: "12", id: "z", recent_order: 1 };
+  const hidden = { ...detail, id: "c", recent_order: 1.5 };
+  expect(personalFeed(team, [detail, hidden], "1").map(r => r.id)).toEqual(["b", "a", "c", "z"]);
 });

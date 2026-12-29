@@ -21,7 +21,9 @@ export const matchesSport = (type, mode) =>
 export function personalFeed(shared, personal, viewerId) {
   const byId = new Map(shared.map((row) => [row.id, row]));
   for (const row of personal) {
-    if (row.user_id === String(viewerId) && row.strava_activity_id) byId.set(row.id, row);
+    if (row.user_id !== String(viewerId) || !row.strava_activity_id) continue;
+    const position = byId.get(row.id)?.recent_order;
+    byId.set(row.id, position == null ? row : { ...row, recent_order: position });
   }
   return [...byId.values()].sort(byRecent);
 }
@@ -200,6 +202,7 @@ export function getPeriod(range, now = dayjs()) {
 export function byRecent(a, b) {
   return (
     b.date.localeCompare(a.date) ||
+    (a.recent_order ?? Infinity) - (b.recent_order ?? Infinity) ||
     String(b.start_datetime || b.created_at || "").localeCompare(
       String(a.start_datetime || a.created_at || "")
     ) ||
