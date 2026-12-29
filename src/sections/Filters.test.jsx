@@ -43,16 +43,16 @@ test("la photo et la roue dentée ouvrent le même compte, sans agrandissement d
   expect(onAccount).toHaveBeenCalledTimes(3);
 });
 
-test("les filtres commencent par Tout et l’année courante", () => {
+test("l’accueil commence par Tout et le mois en cours", () => {
   window.history.replaceState({}, "", "/");
   const route = routeForUser(readRoute());
-  render(<Filters route={route} years={[route.range]} period={getPeriod(route.range)} />);
+  render(<Filters route={route} years={[String(new Date().getFullYear())]} period={getPeriod(route.range)} />);
   const buttons = within(screen.getByRole("group", { name: "Sport" })).getAllByRole("button");
   expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
     "Tout", "Terrestre", "Course", "Marche", "Natation", "Vélo", "Renforcement",
   ]);
   expect(buttons.filter((b) => b.getAttribute("aria-pressed") === "true")).toEqual([buttons[0]]);
-  expect(screen.getByRole("combobox", { name: "Période" })).toHaveValue(String(new Date().getFullYear()));
+  expect(screen.getByRole("combobox", { name: "Période" })).toHaveValue("month");
 });
 
 test.each([true, false])("seul le podium affiche un rang, version courte %s", (short) => {

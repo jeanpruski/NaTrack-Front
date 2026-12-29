@@ -31,8 +31,10 @@ export function routeForUser(route, user) {
   return { ...route, mode: isExplorerView(route.view) && mode === "strength" ? "all" : mode };
 }
 
-export const parseRangeParam = (value) =>
-  /^(?:all|month|3m|6m|[1-9]\d{3}(?:-(?:0[1-9]|1[0-2]))?)$/.test(value) ? value : currentYear();
+const defaultRange = (path) => path === "/" ? "month" : currentYear();
+
+export const parseRangeParam = (value, path) =>
+  /^(?:all|month|3m|6m|[1-9]\d{3}(?:-(?:0[1-9]|1[0-2]))?)$/.test(value) ? value : defaultRange(path);
 
 export function readRoute() {
   const params = new URLSearchParams(window.location.search);
@@ -48,14 +50,14 @@ export function readRoute() {
       ? { view: params.get("vue") }
       : {}),
     mode: parseModeParam(params.get("mode")),
-    range: parseRangeParam(params.get("range")),
+    range: parseRangeParam(params.get("range"), path),
   };
 }
 
 export function urlFor({ path, mode, range, view }) {
   const params = new URLSearchParams();
   if (mode != null) params.set("mode", mode);
-  if (range !== currentYear()) params.set("range", range);
+  if (range !== defaultRange(path)) params.set("range", range);
   if (path.startsWith("/user/") && view) params.set("vue", view);
   const search = params.toString();
   return path + (search ? "?" + search : "");

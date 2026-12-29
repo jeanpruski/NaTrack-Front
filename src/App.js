@@ -181,6 +181,11 @@ export default function App() {
   const go = useCallback(
     (next, replace = false, page = undefined) => {
       const target = { ...selection, ...next };
+      // Le mois par défaut de l’accueil ne doit pas ouvrir les bilans en mode mensuel.
+      if (next.path && !next.range) {
+        if (next.path === "/") target.range = "month";
+        else if (selection.path === "/" && selection.range === "month") target.range = currentYear();
+      }
       if (next.path && next.view === undefined) delete target.view;
       if (target.view === "lieu" && page?.focus == null) target.view="villes";
       notification.current = null;

@@ -253,16 +253,16 @@ test("les courses incomplètes restent comptées sans fausser les vitesses", () 
   expect(readActivities(toCSV(rows)).rows).toEqual(rows);
 });
 
-test("l’année par défaut change en janvier, même avant la première séance", () => {
+test("le mois de l’accueil et l’année des autres pages suivent le passage en janvier", () => {
   jest.useFakeTimers();
   try {
     jest.setSystemTime(new Date(2026, 11, 31, 23, 59));
     window.history.replaceState({}, "", "/");
-    expect(readRoute().range).toBe("2026");
+    expect(getPeriod(readRoute().range).from).toBe("2026-12-01");
     jest.setSystemTime(new Date(2027, 0, 1));
     for (const path of ["/", "/activites", "/classement", "/user/marie"]) {
       window.history.replaceState({}, "", path);
-      expect(routeForUser(readRoute())).toEqual({ path, mode: "all", range: "2027" });
+      expect(routeForUser(readRoute())).toEqual({ path, mode: "all", range: path === "/" ? "month" : "2027" });
       expect(urlFor(readRoute())).toBe(path);
     }
     expect(filterYears([], [])).toEqual(["2027"]);
@@ -270,7 +270,10 @@ test("l’année par défaut change en janvier, même avant la première séance
     window.history.replaceState({}, "", "/?mode=land&range=all");
     expect(readRoute()).toEqual({ path: "/", mode: "land", range: "all" });
     expect(urlFor(readRoute())).toBe("/?mode=land&range=all");
-    expect(urlFor({ ...readRoute(), range: "month" })).toBe("/?mode=land&range=month");
+    expect(urlFor({ ...readRoute(), range: "month" })).toBe("/?mode=land");
+    window.history.replaceState({}, "", "/?range=2027");
+    expect(readRoute().range).toBe("2027");
+    expect(urlFor(readRoute())).toBe("/?range=2027");
   } finally {
     jest.useRealTimers();
   }
@@ -308,7 +311,7 @@ test("lien partagé, filtre Tout explicite et navigation priment sur la préfér
 
 test("Tout est le filtre initial et Terrestre conserve les courses et marches", () => {
   window.history.replaceState({}, "", "/");
-  expect(routeForUser(readRoute())).toEqual({ path: "/", mode: "all", range: String(new Date().getFullYear()) });
+  expect(routeForUser(readRoute())).toEqual({ path: "/", mode: "all", range: "month" });
   expect(urlFor(readRoute())).toBe("/");
   const data = ["run", "walk", "swim", "strength"].map((type, i) => ({
     type, date: "2026-03-16", user_id: "a", distance: i === 3 ? 0 : (i + 1) * 1000, duration_s: 120
