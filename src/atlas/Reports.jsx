@@ -68,7 +68,7 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
         ? [duration(stats.longestStrength, true), "Plus longue"]
         : [distanceLabel(stats.longest), "Plus longue"],
   ];
-  if (stats.timedMeters && !["run", "swim"].includes(mode)) {
+  if (stats.timedMeters && mode !== "swim") {
     statsList.push([speed(stats.timedMeters, stats.distanceSeconds), "Vitesse moy."]);
   }
   if (!elevations.length && avg && !time) statsList.push([stats.days.size, "Jours actifs"]);
