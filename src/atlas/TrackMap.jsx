@@ -143,6 +143,7 @@ export default function TrackMap({
   const labels = useContext(PlaceLabels)?.labels;
   const [streets, setStreets] = useContext(MapPreference);
   const expandOnReturn = useRef(false);
+  const lightMap = mode === "city" || (mode === "single" && compact);
   const canExpand = (focusLatest && rows.length > 1) || !!onClearSelection;
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -399,7 +400,7 @@ export default function TrackMap({
   return (
     <div
       className={
-        "geo-map" + (compact ? " compact" : "") + (mode === "single" || mode === "city" ? " geo-light" : "")
+        "geo-map" + (compact ? " compact" : "") + (lightMap ? " geo-light" : "")
       }
     >
       <div ref={box} className="geo-canvas" role="region" aria-label={label} />

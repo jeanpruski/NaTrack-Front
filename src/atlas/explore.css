@@ -1358,6 +1358,7 @@
   color: #4b6a75;
   text-shadow: 0 1px 3px white;
 }
+.analysis-map .geo-map .geo-canvas,
 .exploration .geo-map:not(.geo-light) .geo-canvas {
   background-image:
     linear-gradient(#85ede90a 1px, transparent 1px), linear-gradient(90deg, #85ede90a 1px, transparent 1px),
