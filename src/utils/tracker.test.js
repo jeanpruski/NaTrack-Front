@@ -272,12 +272,13 @@ test("l’année par défaut change en janvier, même avant la première séance
   }
 });
 
-test("chaque page sans filtre suit le sport du compte connecté et garde son URL neutre", () => {
+test("chaque page suit le sport du compte si disponible et garde son URL neutre", () => {
   for (const href of ["/", "/activites", "/classement", "/user/marie", "/user/marie?vue=calendrier", "/user/marie?vue=carte"]) {
     window.history.replaceState({}, "", href);
     const selection = readRoute();
     for (const sport of ["run", "walk", "swim", "strength"]) {
-      expect(routeForUser(selection, { preferred_sport: sport }).mode).toBe(sport);
+      const expected = selection.view === "carte" && sport === "strength" ? "all" : sport;
+      expect(routeForUser(selection, { preferred_sport: sport }).mode).toBe(expected);
     }
     expect(routeForUser(selection, null).mode).toBe("all");
     expect(routeForUser(selection, { preferred_sport: "unknown" }).mode).toBe("all");

@@ -21,7 +21,7 @@ import { useEditAuth } from "./hooks/useEditAuth";
 import { useTheme } from "./hooks/useTheme";
 import { apiGet, apiJson } from "./utils/api";
 import { canChangeSession, currentYear, filterYears, getPeriod, matchesSport, personalFeed, statsFor } from "./utils/appUtils";
-import { defaultRecap, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
+import { defaultRecap, isExplorerView, profilePath, readRoute, routeForUser, slug, urlFor } from "./utils/routing";
 import { downloadCSV } from "./utils/downloadCSV";
 import { AppHeader, Filters } from "./sections/AppHeader";
 import { VolumeChart } from "./sections/Overview";
@@ -80,7 +80,7 @@ export default function App() {
   const focusRoute = window.history.state?.page?.focus;
   const notification = useRef(null);
   const reports = view === "mensuel" || view === "annuel";
-  const explorer = ["carte","chemins","villes","lieu"].includes(view);
+  const explorer = isExplorerView(view);
   const isProfile = path.startsWith("/user/");
   const archive = path === "/events";
   const home = path === "/";
@@ -92,13 +92,17 @@ export default function App() {
   const sharedProfile = !own && profile && access.allowed(profile.id) ? profile.id : null;
   const isAdmin = user?.role === "admin" && !!user.tracker_active;
   const canEdit = profile && (own || isAdmin);
+  const includeSport = useCallback(
+    (row) => (!explorer || row.type !== "strength") && matchesSport(row.type, mode),
+    [explorer, mode],
+  );
   const matching = useMemo(
-    () => sessions.filter((s) => (!profile || s.user_id === profile.id) && matchesSport(s.type, mode)),
-    [sessions, profile, mode],
+    () => sessions.filter((s) => (!profile || s.user_id === profile.id) && includeSport(s)),
+    [sessions, profile, includeSport],
   );
   const ownMatching = useMemo(
-    () => data.ownRows.filter((s) => matchesSport(s.type, mode)),
-    [data.ownRows, mode],
+    () => data.ownRows.filter(includeSport),
+    [data.ownRows, includeSport],
   );
   const years = useMemo(() => filterYears(matching, ownMatching), [matching, ownMatching]);
   const filterPeriod = useMemo(() => getPeriod(range), [range]);

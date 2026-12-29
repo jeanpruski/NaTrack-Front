@@ -68,3 +68,19 @@ test.each([true, false])("seul le podium affiche un rang, version courte %s", (s
     expect(place.querySelector("img")).toHaveAttribute("alt", "");
   }
 });
+
+test.each(["carte", "chemins", "villes", "lieu"])("Explorer sans renforcement dans %s", (view) => {
+  const user = { preferred_sport: "strength" };
+  const selection = { path: "/user/jean", view, range: "2026" };
+  const route = routeForUser(selection, user);
+  expect(route.mode).toBe("all");
+  expect(routeForUser({ ...selection, mode: "strength" }).mode).toBe("all");
+  expect(routeForUser({ ...selection, mode: "walk" }, user).mode).toBe("walk");
+  expect(routeForUser({ ...selection, view: "calendrier" }, user).mode).toBe("strength");
+  render(<Filters route={route} years={["2026"]} period={getPeriod(route.range)} />);
+  const buttons = within(screen.getByRole("group", { name: "Sport" })).getAllByRole("button");
+  expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+    "Tout", "Terrestre", "Course", "Marche", "Natation",
+  ]);
+  expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
+});
