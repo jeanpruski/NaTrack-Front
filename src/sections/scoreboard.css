@@ -404,6 +404,28 @@
   border-radius: 5px;
 }
 @media (min-width: 781px) {
+  /* Dans la colonne de l’accueil, la vitesse partage la place de la durée. */
+  .feed .log .log-row:not(.labels, .timed-row, .untimed) {
+    grid-template-rows: 1fr 1fr;
+    row-gap: 3px;
+  }
+  .feed .log-row:not(.labels, .timed-row, .untimed) > :is(.log-main, time, .distance, .log-actions) {
+    grid-row: 1 / 3;
+  }
+  .feed .log-row .elapsed {
+    white-space: normal;
+  }
+  .feed .log-row:not(.timed-row, .untimed) .elapsed {
+    grid-area: 1 / -3;
+    align-self: end;
+  }
+  .feed .log-row:not(.timed-row, .untimed) .speed {
+    grid-area: 2 / -3;
+    align-self: start;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
   .journal .log .log-row {
     grid-template-columns: minmax(175px, 1.65fr) minmax(115px, 1fr) minmax(110px, 1fr) minmax(92px, 1fr) 100px;
   }
@@ -442,9 +464,6 @@
   .feed .log.time-only .log-row,
   .feed .log.distance-only .log-row {
     grid-template-columns: 1.4fr 1fr 1fr 78px;
-  }
-  .feed .log .log-row .speed {
-    display: none;
   }
 }
 @media (max-width: 1120px) {
@@ -543,7 +562,7 @@
     font-size: 12px;
   }
   .feed .log .log-row:not(.labels) {
-    gap: 6px;
+    column-gap: 6px;
   }
   .podium strong {
     font-size: 24px;

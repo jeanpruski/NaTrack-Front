@@ -129,7 +129,13 @@
   .log-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 6px; }
   .distance { grid-column: 2; grid-row: 1; align-self: end; text-align: right; }
   .elapsed { grid-column: 2; grid-row: 2; align-self: start; color: var(--muted); font-size: 11px; }
-  .speed { grid-column: 2; grid-row: 3; margin-top: -13px; font-size: 10px; }
+  .log .log-row:not(.labels, .timed-row, .untimed) {
+    grid-template-rows: repeat(3, auto);
+    align-content: center;
+    row-gap: 2px;
+    padding-block: 6px;
+  }
+  .speed { grid-column: 2; grid-row: 3; font-size: 11px; }
   .log-actions { grid-column: 3; grid-row: 1 / span 3; }
   .log-main { grid-row: 1 / span 3; }
   .sport-icon { width: 32px; height: 32px; }

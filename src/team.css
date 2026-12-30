@@ -62,7 +62,7 @@
 @media (min-width: 781px) {
   .log .log-row { grid-template-columns: minmax(0,1.45fr) 1fr .85fr 1fr .9fr 122px; }
   .feed .log .log-row { grid-template-columns: minmax(120px, 1.4fr) 1.1fr 1fr 1fr 82px; gap: 6px; }
-  .feed .log .speed { display: none; }
+  .feed .log .timed-row .speed, .feed .log .untimed .speed { display: none; }
   .feed .log.time-only .log-row { grid-template-columns: 1.5fr 1fr 1fr 82px; }
   .feed .log-main { gap: 10px; }
   .log.time-only .log-row { grid-template-columns: minmax(0,2fr) 1fr 1fr 122px; }
@@ -92,7 +92,6 @@
   .feed h2 { font-size: 16px; }
   .feed .log-row { min-height: 67px; }
   .feed .text-btn { font-size: 11px; }
-  .log .log-row:not(.timed-row) .speed { margin-top: -6px; }
   .log-row .log-main small { font-size: 10px; }
   .log-actions .icon-btn { width: 31px; }
   .route-hint { width: 14px; }
