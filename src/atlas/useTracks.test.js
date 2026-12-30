@@ -18,9 +18,14 @@ test("le récap Tout affiche les GPS de l’année choisie avant la fin de l’h
     year => useTracks(history, "token", true, 0, null, year),
     { initialProps: "2025" },
   );
+  expect(result.current.loadingFor([history[1]])).toBe(true);
+  expect(result.current.loadingFor([{ ...history[1], type: "strength" }])).toBe(false);
+  expect(result.current.loadingFor([{ type: "walk", date: "2025-03-10" }])).toBe(false);
   await waitFor(() => expect(result.current.allRoutes.map(r => r.id)).toEqual(["b"]));
   expect(apiGet.mock.calls[0][0]).toBe("/me/route-previews?year=2025");
   expect(result.current.loading).toBe(true);
+  expect(result.current.loadingFor([history[1]])).toBe(false);
+  expect(result.current.loadingFor([history[0]])).toBe(true);
   const first = result.current.results;
   rerender("2026");
   await act(async () => finish([{ id: "a", polyline }]));

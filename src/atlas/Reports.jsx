@@ -36,7 +36,7 @@ import { groupLocations } from "./geography";
 import { MapView } from "./MapView";
 import { Trace } from "./Explorer";
 import { paceLabel } from "./geometry";
-import { Signature } from "./Bilan";
+import { Signature, TraceLoading } from "./Bilan";
 
 export const metric = (stats, time) => (time ? stats.seconds : stats.total);
 const format = (v, time) => (time ? duration(v, true) : distanceLabel(v));
@@ -50,6 +50,7 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
     ratio = previous ? (value / previous - 1) * 100 : null;
   const delta = ratio < 0 ? <TrendingDown size={16} /> : <TrendingUp size={16} />;
   const routes = useMemo(() => gps.routes.filter((r) => r.date.startsWith(label)), [gps.routes, label]);
+  const loadingTraces = gps.loadingFor(items);
   const statsList = [
     [items.length, "Séances"],
     time
@@ -118,6 +119,7 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
               <Signature rows={items} byTime={time} />
             )}
           </div>
+          {!routes.length && loadingTraces && <TraceLoading />}
           {!!routes.length && (
             <button className="action-lime" onClick={() => visit("carte")}>
               <MapPinned size={18} />
@@ -130,7 +132,7 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
         <div className="month-traces">
           <div className="atlas-index">
             <b>Les séances du mois</b>
-            <span>{plural(routes.length, "tracé")}</span>
+            {loadingTraces ? <TraceLoading compact /> : <span>{plural(routes.length, "tracé")}</span>}
           </div>
           <div>
             {items

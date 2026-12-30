@@ -4,6 +4,10 @@ import { routePoints } from "../utils/routePoints";
 import { track } from "./geometry";
 
 const empty = new Map();
+const usesPreview = (row, owner, sharedProfile) =>
+  (owner && row.strava_activity_id) ||
+  (sharedProfile && row.user_id === sharedProfile && row.synced && !row.from_archive);
+const taskKey = (year, id) => id == null ? year : "route:" + id;
 
 // Les résumés publics ne contiennent jamais de référence externe. Les GPX saisis
 // à la main conservent le contrôle d'accès de la route de partage existante.
@@ -19,10 +23,7 @@ export function useTracks(history, token, owner, revision, sharedProfile = null,
       shared = [];
     for (const row of history) {
       if (row.type === "strength") continue;
-      if (
-        (owner && row.strava_activity_id) ||
-        (sharedProfile && row.user_id === sharedProfile && row.synced && !row.from_archive)
-      ) {
+      if (usesPreview(row, owner, sharedProfile)) {
         years.add(row.date.slice(0, 4));
       } else if (Number(row.has_route)) shared.push({ id: row.id, year: row.date.slice(0, 4) });
     }
@@ -61,13 +62,22 @@ export function useTracks(history, token, owner, revision, sharedProfile = null,
         }
         if (ctrl.signal.aborted) return;
         // Publier chaque lot sans muter la carte déjà rendue. Les analyses attendent le dernier.
-        setState({ token, plan, attempt, revision, results: new Map(results), error, pending: tasks.length > 0 });
+        setState({ token, plan, attempt, revision, results: new Map(results), error, pending: new Set(tasks.map(task => taskKey(task.year, task.id))) });
       }
     }
     load();
     return () => ctrl.abort();
   }, [token, plan, attempt, revision]);
   const active = !!plan && state.token === token && state.plan === plan;
+  const current = active && state.attempt === attempt && state.revision === revision;
+  const loading = !!plan && (!current || state.pending.size > 0);
+  // Une année déjà traitée peut ne contenir aucun GPS, même si d’autres années chargent.
+  const loadingFor = rows => loading && rows.some(row => {
+    if (row.type === "strength") return false;
+    const preview = usesPreview(row, owner, sharedProfile);
+    if (!preview && !Number(row.has_route)) return false;
+    return !current || state.pending.has(taskKey(row.date.slice(0, 4), preview ? null : row.id));
+  });
   const results = active ? state.results : empty;
   const allRoutes = useMemo(
     () =>
@@ -77,7 +87,8 @@ export function useTracks(history, token, owner, revision, sharedProfile = null,
   return {
     allRoutes,
     results,
-    loading: !!plan && (!active || state.pending || state.attempt !== attempt || state.revision !== revision),
+    loading,
+    loadingFor,
     error: active && state.error,
     retry: () => setAttempt((a) => a + 1),
   };

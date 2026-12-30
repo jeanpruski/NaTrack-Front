@@ -1,8 +1,17 @@
 import React from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { duration, km, number, speed } from "../utils/appUtils";
 import { paceLabel } from "./geometry";
 import { MapView } from "./MapView";
+
+export function TraceLoading({ compact = false }) {
+  return (
+    <span role="status" className={compact ? "trace-loading" : "trace-loading action-lime"}>
+      <LoaderCircle aria-hidden size={compact ? 15 : 19} className="spin" />
+      {compact ? "Chargement GPS…" : "Chargement des tracés GPS…"}
+    </span>
+  );
+}
 
 function Marks() {
   return <i aria-hidden className="marks" />;
@@ -70,9 +79,10 @@ export function Bilan({ rows, stats, byTime, mode, period, gps, onMap, profile }
           ))}
         </div>
       </div>
+      {!gps.routes.length && gps.loadingFor(rows) && <TraceLoading />}
       {onMap && (
         <button className="action-lime" onClick={onMap}>
-          {gps.loading ? "Chargement GPS…" : "Explorer mes tracés"} <ArrowUpRight size={17} />
+          Explorer mes tracés <ArrowUpRight size={17} />
         </button>
       )}
     </section>

@@ -522,6 +522,26 @@
   bottom: 26px;
   right: 26px;
 }
+.trace-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.trace-loading svg {
+  color: var(--lime);
+  flex-shrink: 0;
+}
+.trace-loading.action-lime {
+  width: fit-content;
+  max-width: 100%;
+  background: #042433ed;
+  border: 1px solid #82dbd64d;
+  font-weight: 600;
+  pointer-events: none;
+}
 .month-traces {
   padding: 0 30px 0 26px;
   border-left: 1px solid #33505b;
