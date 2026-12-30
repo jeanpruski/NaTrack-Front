@@ -72,7 +72,8 @@
   .log-row { min-height: 73px; }
   .log-main { gap: 9px; }
   .log-main, .log-actions { grid-row: span 2; }
-  .log-actions { grid-column: 4; grid-row: 1 / span 2; }
+  .log-actions { grid-column: 4; grid-row: 1 / span 2; margin-inline-start: 16px; }
+  .feed .log-actions { margin-inline-start: 12px; }
   .distance { grid-column: 2; grid-row: span 2; }
   .elapsed, .speed { text-align: right; grid-column: 3; align-self: end; }
   .speed { color: var(--muted); font-size: 12px; align-self: start; }
@@ -136,7 +137,7 @@
     padding-block: 6px;
   }
   .speed { grid-column: 2; grid-row: 3; font-size: 11px; }
-  .log-actions { grid-column: 3; grid-row: 1 / span 3; }
+  .log-actions { grid-column: 3; grid-row: 1 / span 3; margin-inline-start: 12px; }
   .log-main { grid-row: 1 / span 3; }
   .sport-icon { width: 32px; height: 32px; }
   .sport-icon svg { width: 21px; }
