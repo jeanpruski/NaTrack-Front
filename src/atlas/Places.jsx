@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpDown, ArrowUpRight, ChevronRight, MapPinOff, RefreshC
 import dayjs from "dayjs";
 import { usePageState } from "../hooks/usePageState";
 import { groupLocations, localSpots, countryName } from "./geography";
-import { MapView } from "./MapView";
+import { MapSettings, MapView } from "./MapView";
 import { distanceLabel, plural, km } from "../utils/appUtils";
 
 export function GeoMessage({ gps, explore }) {
@@ -49,7 +49,11 @@ export function Places({ gps, explore, period, view, focus, visit, onOpen }) {
   );
   const frame = useMemo(() => areas.map((c) => ({ points: [c.point] })), [areas]);
   if (explore.loading || !cities.length) return <GeoMessage {...{ gps, explore }} />;
-  if (city) return <City {...{ city, nearest, visit, onOpen, period }} total={gps.routes.length} />;
+  if (city) return (
+    <MapSettings key={city.id}>
+      <City {...{ city, nearest, visit, onOpen, period }} total={gps.routes.length} />
+    </MapSettings>
+  );
   const pick = (c) => {
     if (countries) {
       toggle(false);
@@ -182,7 +186,7 @@ function City({ city, nearest, visit, onOpen, period, total }) {
   const max = Math.max(...totals.values());
   return (
     <>
-      <section className="atlas-screen places-screen">
+      <section className="atlas-screen places-screen city-screen">
         <aside>
           <button className="town-back inline" onClick={() => visit("villes")}>
             <ArrowLeft size={16} />

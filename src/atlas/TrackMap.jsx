@@ -43,7 +43,7 @@ function paint(layer, rows, mode, series, selection, portions, accent) {
       dot(part.points.at(-1), "#162e33", 4);
     }
   } else if (mode === "city") {
-    rows.forEach((row, i) => stroke(row.points, i % 2 ? "#007bea" : "#00a47c", 3.25, 0.78));
+    rows.forEach((row, i) => stroke(row.points, i % 2 ? "#4cdfff" : "#1af5ae", 3.25, 0.85));
     if (accent) {
       L.circle(accent, {
         radius: 300,
@@ -143,7 +143,7 @@ export default function TrackMap({
   const labels = useContext(PlaceLabels)?.labels;
   const [streets, setStreets] = useContext(MapPreference);
   const expandOnReturn = useRef(false);
-  const lightMap = mode === "city" || (mode === "single" && compact);
+  const lightMap = mode === "single" && compact;
   const canExpand = (focusLatest && rows.length > 1) || !!onClearSelection;
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -186,7 +186,7 @@ export default function TrackMap({
       const narrow = map.getSize().x < 770;
       const atlas = focusLatest && !compact;
       const bubbleMap = mode === "places";
-      const extra = bubbleMap || mode === "discover" || mode === "city";
+      const extra = bubbleMap || mode === "discover";
       map.fitBounds(bounds, {
         animate: false,
         paddingTopLeft: atlas
@@ -195,14 +195,14 @@ export default function TrackMap({
             ? [16, 16]
             : extra
               ? [narrow ? 44 : 78, mode === "discover" ? 110 : 84]
-              : [38, 38],
+              : mode === "city" ? [28, 62] : [38, 38],
         paddingBottomRight: atlas
           ? [60, narrow ? 68 : 110]
           : compact
             ? [16, 16]
             : extra
               ? [narrow ? 78 : 94, mode === "discover" ? 114 : 101]
-              : [38, 38],
+              : mode === "city" ? [46, narrow ? 150 : 110] : [38, 38],
         maxZoom: mode === "places" ? 10 : 17,
       });
     };
@@ -448,7 +448,7 @@ export default function TrackMap({
             className="tiles-switch"
             aria-label={streets ? "Masquer les rues" : "Rues · OpenStreetMap"}
             aria-pressed={streets}
-            title="Afficher les rues sur les cartes de cette session transmet les zones affichées à OpenStreetMap"
+            title={mode === "city" ? "Afficher les rues de cette ville transmet la zone affichée à OpenStreetMap" : "Afficher les rues sur les cartes de cette session transmet les zones affichées à OpenStreetMap"}
             onClick={() => {
               setStreets(!streets);
               setError(false);
