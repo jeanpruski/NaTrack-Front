@@ -107,7 +107,7 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
       </div>
       <div className="month-body">
         <div>
-          <div className="month-grid">
+          <div className="month-grid" key={month.format("YYYY-MM")}>
             {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((d) => (
               <b key={d}>{d}</b>
             ))}
@@ -122,6 +122,7 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
               return (
                 <button
                   key={i}
+                  style={{ "--wave": Math.floor(i / 7) + i % 7 }}
                   className={month.isSame(day, "month") ? "" : "outside"}
                   disabled={!row}
                   aria-pressed={!!row && active.date === row.date}

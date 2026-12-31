@@ -5,7 +5,7 @@ export const reducedMotion = () => !!window.matchMedia?.("(prefers-reduced-motio
 const blocks = [
   ".team-columns > .panel", ".dashboard > .panel", ".report-chart", ".report-strip",
   ".report-cols > article", ".sport-year", ".atlas-screen", ".report-head",
-  ".log-row:not(.labels)", ".ranking-list > .rank", ".report-bars", ".year-days",
+  ".log-row:not(.labels)", ".ranking-list > .rank", ".report-bars", ".year-days", ".month-grid",
 ].join(",");
 
 // Observer aussi les blocs ajoutés après une réponse GPS ou « Afficher la suite ».
@@ -23,7 +23,7 @@ export function useMotion(ready, page, userId) {
         if (!target.isConnected || reducedMotion() || target.matches(":focus-within")) continue;
         const row = target.matches(".log-row, .rank");
         const delay = row ? Math.min(index++, 5) * 60 : 0;
-        if (target.matches(".year-days, .report-bars")) {
+        if (target.matches(".year-days, .report-bars, .month-grid")) {
           target.classList.add("draw-series");
         } else {
           target.animate([{ opacity: 0, translate: "0 15px" }, { opacity: 1, translate: "0 0" }],

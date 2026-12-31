@@ -87,6 +87,9 @@
   .year-days.draw-series .sport-day:enabled {
     animation: day-in .26s ease-out calc(var(--week) * 11ms) backwards;
   }
+  .month-grid.draw-series > button {
+    animation: calendar-in .3s ease-out calc(var(--wave) * 26ms) backwards;
+  }
   .hero-art .leaflet-overlay-pane, .atlas-globe .leaflet-overlay-pane {
     animation: tracks-in .55s ease-out;
   }
@@ -108,6 +111,7 @@
 @media (prefers-reduced-motion: reduce) {
   .report-bars i, .filters button, .podium-member, button { transition: none; }
 }
+@keyframes calendar-in { from { opacity: .15; translate: 0 7px; scale: .94; } }
 @keyframes day-in { from { opacity: .2; scale: .74; } }
 @keyframes bars-in { from { transform: scaleY(0); } }
 @keyframes tracks-in { from { opacity: 0; } }
