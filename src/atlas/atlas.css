@@ -502,6 +502,7 @@ h1,
   text-align: center;
 }
 .month-grid button {
+  container-type: size;
   height: clamp(90px, 8vw, 130px);
   background: var(--surface);
   position: relative;
@@ -544,21 +545,21 @@ h1,
   color: var(--accent);
   padding-top: 12px;
 }
-.cell-sport.walk {
+:is(.cell-sport, .day-mosaic > span).walk {
   color: #708400;
 }
-.cell-sport.bike { color: #c85800; }
-.dark .cell-sport.bike { color: #ffae67; }
-.cell-sport.swim {
+:is(.cell-sport, .day-mosaic > span).bike { color: #c85800; }
+.dark :is(.cell-sport, .day-mosaic > span).bike { color: #ffae67; }
+:is(.cell-sport, .day-mosaic > span).swim {
   color: #0887ee;
 }
-.cell-sport.strength {
+:is(.cell-sport, .day-mosaic > span).strength {
   color: #9255e9;
 }
-.dark .cell-sport.walk {
+.dark :is(.cell-sport, .day-mosaic > span).walk {
   color: #c7e347;
 }
-.dark .cell-sport.strength {
+.dark :is(.cell-sport, .day-mosaic > span).strength {
   color: #c19df8;
 }
 .cell-sport .thumb {
@@ -864,69 +865,71 @@ main.wrap {
   border-radius: 4px;
   pointer-events: none;
 }
+.month-grid .day-mosaic > span { background: transparent; }
 .day-mosaic > span {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--sport) 20%, var(--deep));
-  color: color-mix(in srgb, var(--sport) 80%, white);
+  color: var(--accent);
 }
-.day-mosaic svg {
+.day-mosaic .day-dividers {
+  width: 100%;
+  height: 100%;
+  color: var(--line);
+}
+.day-mosaic span svg {
   position: absolute;
   left: var(--x);
   top: var(--y);
   translate: -50% -50%;
+}
+.month-grid button svg:not(.thumb, .day-dividers) {
+  --icon-size: min(34px, 40cqw, 31cqh);
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+.day-mosaic span .thumb {
   width: 35%;
   height: 39%;
 }
 .day-mosaic .thumb polyline { stroke-width: 1.6; }
-.day-mosaic[data-count="2"] svg { width: 43%; height: 47%; }
+.day-mosaic[data-count="2"] span .thumb { width: 43%; height: 47%; }
 .day-mosaic[data-count="2"] span:first-child {
-  clip-path: polygon(0 0, 100% 0, 0 98%);
   --x: 25%; --y: 26%;
 }
-.day-mosaic[data-count="2"] span:last-child {
-  clip-path: polygon(100% 2%, 100% 100%, 0 100%);
+.day-mosaic[data-count="2"] span:last-of-type {
   --x: 75%; --y: 74%;
 }
 .day-mosaic[data-count="3"] span:first-child {
-  clip-path: polygon(0 0, 49% 0, 49% 36%, 0 92%);
   --x: 23%; --y: 28%;
 }
 .day-mosaic[data-count="3"] span:nth-child(2) {
-  clip-path: polygon(51% 0, 100% 0, 100% 92%, 51% 36%);
   --x: 77%; --y: 28%;
 }
-.day-mosaic[data-count="3"] span:last-child {
-  clip-path: polygon(0 95%, 50% 38%, 100% 95%, 100% 100%, 0 100%);
+.day-mosaic[data-count="3"] span:last-of-type {
   --x: 50%; --y: 78%;
 }
 .day-mosaic[data-count="4"] span:first-child {
-  clip-path: polygon(0 0, 56% 0, 49% 49%, 0 42%);
   --x: 27%; --y: 23%;
 }
 .day-mosaic[data-count="4"] span:nth-child(2) {
-  clip-path: polygon(58% 0, 100% 0, 100% 56%, 51% 49%);
   --x: 77%; --y: 27%;
 }
 .day-mosaic[data-count="4"] span:nth-child(3) {
-  clip-path: polygon(0 44%, 49% 51%, 42% 100%, 0 100%);
   --x: 23%; --y: 73%;
 }
-.day-mosaic[data-count="4"] span:last-child {
-  clip-path: polygon(51% 51%, 100% 58%, 100% 100%, 44% 100%);
+.day-mosaic[data-count="4"] span:last-of-type {
   --x: 73%; --y: 77%;
 }
 .day-preview .sport-cover {
   color: var(--sport);
-  background: radial-gradient(circle, color-mix(in srgb, var(--sport) 20%, var(--deep)), var(--deep) 85%);
-  border-bottom: 2px solid var(--sport);
+  background: transparent;
 }
 .sport-cover + .day-copy .eyebrow {
   color: color-mix(in srgb, var(--sport) 77%, white);
 }
-.sport-cover + .day-copy .action-lime {
-  background: color-mix(in srgb, var(--sport) 77%, white);
+.day-preview .day-copy .action-lime {
+  background: var(--sport);
 }
-.sport-cover + .day-copy .action-lime:hover {
-  background: color-mix(in srgb, var(--sport) 55%, white);
+.day-preview .day-copy .action-lime:hover {
+  background: color-mix(in srgb, var(--sport) 82%, white);
 }

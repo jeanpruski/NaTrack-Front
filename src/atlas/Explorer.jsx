@@ -25,6 +25,12 @@ export function Trace({ points }) {
 const metric = row => row.type === "strength" ? duration(row.duration_s, true) : distanceLabel(row.distance);
 
 // Chaque miniature reste entière dans son secteur, même pour les tracés allongés.
+const dividers = {
+  2: "M0 100 L100 0",
+  3: "M50 0 V37 L0 94 M50 37 L100 94",
+  4: "M57 0 L43 100 M0 43 L100 57",
+};
+
 function DayMosaic({ events, gps }) {
   const visible = events.slice(0, 4);
   return (
@@ -32,11 +38,14 @@ function DayMosaic({ events, gps }) {
       {visible.map(event => {
         const points = gps.results.get(String(event.id))?.points;
         return (
-          <span key={event.id} style={{ "--sport": sports[event.type].color }}>
+          <span key={event.id} className={event.type}>
             {points?.length ? <Trace points={points} /> : <SportIcon type={event.type} />}
           </span>
         );
       })}
+      <svg className="day-dividers" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d={dividers[visible.length]} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+      </svg>
     </div>
   );
 }
