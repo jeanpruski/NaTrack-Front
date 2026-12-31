@@ -74,7 +74,7 @@ export function Medal({ rank }) {
   );
 }
 
-export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, user, onProfile }) {
+export function Scoreboard({ path, period, range, stats, rows, mode, byTime, ranked, user, onProfile }) {
   const ranking = path === "/classement";
   const leaders = ranking ? ranked.filter((m) => m.rank && m.rank <= 3) : [];
   const sport = sports[mode]?.label || (mode === "land" ? "Terrestre" : "Tous les sports");
@@ -106,7 +106,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, us
         </div>
       )}
       {ranking ? (
-        <RankingMotion className="podium" mode={mode}>
+        <RankingMotion className="podium" mode={mode} range={range}>
           {leaders.map((m) => (
             <div key={m.id} className={"podium-member place-" + m.rank}>
               <div className="podium-symbol">

@@ -446,7 +446,7 @@ export default function App() {
     onRoute: showActivity,
     onEdit: canEdit ? (s) => open("edit", profile, s) : null,
   };
-  const rankingProps = { byTime, rows, users, ranked, onProfile: openProfile, user, mode, myRows };
+  const rankingProps = { byTime, rows, users, ranked, onProfile: openProfile, user, mode, range, myRows };
   const missing = isProfile && !profile && data.ready;
   return (
     <MapSettings key={user?.id || "visitor"}>
@@ -572,6 +572,7 @@ export default function App() {
             )}
             {(journal || path === "/classement") && (
               <Scoreboard
+                range={range}
                 path={path}
                 period={period}
                 mode={mode}

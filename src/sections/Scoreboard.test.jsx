@@ -78,8 +78,8 @@ test("les distances nulles deviennent des tirets uniquement sur le classement d�
   window.history.replaceState({}, "");
   const { container, rerender } = render(<Ranking {...props} />);
   expect(container.querySelector(".rank-split")).toHaveTextContent("Course 5,00 km");
-  expect(container.querySelector(".rank-split")).toHaveTextContent("Marche -");
-  expect(container.querySelector(".rank:last-child .rank-km")).toHaveTextContent(/^-$/);
+  expect(container.querySelector(".rank-split")).toHaveTextContent("Marche —");
+  expect(container.querySelector(".rank:last-child .rank-km")).toHaveTextContent(/^—$/);
   rerender(<Ranking {...props} onMore={jest.fn()} />);
   expect(container.querySelector(".rank:last-child .rank-km")).toHaveTextContent("0,00 km");
 });

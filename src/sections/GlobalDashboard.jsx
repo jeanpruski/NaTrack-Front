@@ -40,6 +40,7 @@ export function Ranking({
   onMore,
   user,
   mode,
+  range,
   byTime,
   myRows = [],
 }) {
@@ -95,7 +96,7 @@ export function Ranking({
       )}
       {personal && <small className="rank-label">Classement des séances partagées</small>}
       {!shown.length && <div className="empty">Aucun athlète trouvé.</div>}
-      <RankingMotion className="ranking-list" mode={mode}>
+      <RankingMotion className="ranking-list" mode={mode} range={range}>
         {shown.map((member) => (
           <div
             key={member.id}
@@ -121,7 +122,7 @@ export function Ranking({
                   <span key={s}>
                     <i style={{ background: sports[s].color }} />
                     {sports[s].label}{" "}
-                    <b>{s === "strength" ? duration(member[s], true) : member[s] === 0 ? "-" : `${km(member[s])} km`}</b>
+                    <b>{s === "strength" ? duration(member[s], true) : member[s] === 0 ? "—" : `${km(member[s])} km`}</b>
                   </span>
                 ))}
               </span>
@@ -129,7 +130,7 @@ export function Ranking({
             <strong className="rank-km">
               {byTime ? (
                 duration(member.strength, true)
-              ) : !onMore && member.distance === 0 ? "-" : (
+              ) : !onMore && member.distance === 0 ? "—" : (
                 <>
                   <KmTotal meters={member.distance} /> <small>km</small>
                 </>

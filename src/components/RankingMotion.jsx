@@ -14,14 +14,18 @@ export class RankingMotion extends React.Component {
   list = React.createRef();
   moves = new Map();
 
+  filtersChanged(previous) {
+    return previous.mode !== this.props.mode || previous.range !== this.props.range;
+  }
+
   // La mesure avant mutation inclut le mouvement en cours si on reclique vite.
   getSnapshotBeforeUpdate(previous) {
-    if (previous.mode === this.props.mode || reducedMotion() || !this.list.current.animate) return null;
+    if (!this.filtersChanged(previous) || reducedMotion() || !this.list.current.animate) return null;
     return positions(this.list.current);
   }
 
   componentDidUpdate(previous, state, before) {
-    if (previous.mode === this.props.mode) return;
+    if (!this.filtersChanged(previous)) return;
     this.stop();
     if (!before) return;
     for (const [node, current] of positions(this.list.current)) {
