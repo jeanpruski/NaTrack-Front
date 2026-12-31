@@ -1,3 +1,4 @@
+import { KmTotal } from "../components/Motion";
 import { usePageState } from "../hooks/usePageState";
 import React, { useMemo } from "react";
 import { ArrowRight, ChevronRight, LockKeyhole, Trophy, Search } from "lucide-react";
@@ -129,7 +130,7 @@ export function Ranking({
                 duration(member.strength, true)
               ) : (
                 <>
-                  {km(member.distance)} <small>km</small>
+                  <KmTotal meters={member.distance} /> <small>km</small>
                 </>
               )}
             </strong>

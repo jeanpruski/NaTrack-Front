@@ -1,3 +1,4 @@
+import { KmTotal } from "../components/Motion";
 import React from "react";
 import { ProfilePhoto } from "../components/ProfilePhoto";
 import { duration, number, plural, sports, km } from "../utils/appUtils";
@@ -80,7 +81,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, us
     duration(stats.seconds, true)
   ) : (
     <>
-      {km(stats.total)} <em>km</em>
+      <KmTotal meters={stats.total} /> <em>km</em>
     </>
   );
   const units = byTime ? "Durée" : "Distance";

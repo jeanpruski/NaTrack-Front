@@ -3,6 +3,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Globe2, LocateFixed, Map, Minus, Plus } from "lucide-react";
 import { PlaceLabels, MapPreference } from "./MapView";
+import { routeIntro } from "./routeIntro";
+import { reducedMotion } from "../hooks/useMotion";
 import { heatLines, track } from "./geometry";
 
 const heat = ["#148cff", "#43ceff", "#11d1ca", "#1de7a4", "#6ff677", "#c4ff37"];
@@ -142,6 +144,9 @@ export default function TrackMap({
     fit = useRef(null);
   const labels = useContext(PlaceLabels)?.labels;
   const [streets, setStreets] = useContext(MapPreference);
+  const lastFrame = useRef(null);
+  const completed = useRef(null);
+  const [drawing, setDrawing] = useState(false);
   const expandOnReturn = useRef(false);
   const lightMap = mode === "single" && compact;
   const canExpand = (focusLatest && rows.length > 1) || !!onClearSelection;
@@ -168,6 +173,7 @@ export default function TrackMap({
     return () => {
       observer.disconnect();
       fit.current = null;
+      lastFrame.current = null;
       instance.current = null;
       map.remove();
     };
@@ -187,8 +193,11 @@ export default function TrackMap({
       const atlas = focusLatest && !compact;
       const bubbleMap = mode === "places";
       const extra = bubbleMap || mode === "discover";
+      const move = !compact && lastFrame.current && !lastFrame.current.equals(bounds) && !reducedMotion();
+      lastFrame.current = bounds;
       map.fitBounds(bounds, {
-        animate: false,
+        animate: !!move,
+        duration: 0.35,
         paddingTopLeft: atlas
           ? [38, narrow ? 130 : 60]
           : compact
@@ -356,14 +365,27 @@ export default function TrackMap({
   useEffect(() => {
     const map = instance.current;
     const layer = L.layerGroup().addTo(map);
-    paint(layer, rows, mode, series, selection, portions, accent);
+    const render = () => paint(layer, rows, mode, series, selection, portions, accent);
+    let cancel;
+    if (mode === "single" && !compact && !reducedMotion() && completed.current !== rows[0].id) {
+      setDrawing(true);
+      cancel = routeIntro(map, rows[0].points, () => {
+        completed.current = rows[0].id;
+        render();
+        setDrawing(false);
+      });
+    } else {
+      setDrawing(false);
+      render();
+    }
     return () => {
+      cancel?.();
       layer.remove();
     };
   }, [rows, mode, series, selection, compact, portions, accent]);
   const movingPin = useRef(null);
   useEffect(() => {
-    if (!cursor) {
+    if (!cursor || drawing) {
       movingPin.current?.remove();
       movingPin.current = null;
       return;
@@ -380,7 +402,7 @@ export default function TrackMap({
       fillOpacity: 1,
       interactive: false,
     }).addTo(instance.current);
-  }, [cursor, compact]);
+  }, [cursor, compact, drawing]);
   useEffect(() => {
     if (!streets) return;
     const map = instance.current;

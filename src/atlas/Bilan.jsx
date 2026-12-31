@@ -1,6 +1,7 @@
+import { KmTotal } from "../components/Motion";
 import React from "react";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
-import { duration, km, number, speed } from "../utils/appUtils";
+import { duration, number, speed } from "../utils/appUtils";
 import { paceLabel } from "./geometry";
 import { MapView } from "./MapView";
 
@@ -66,7 +67,7 @@ export function Bilan({ rows, stats, byTime, mode, period, gps, onMap, profile }
             duration(stats.seconds, true)
           ) : (
             <>
-              {km(stats.total)} <em>km</em>
+              <KmTotal meters={stats.total} /> <em>km</em>
             </>
           )}
         </div>

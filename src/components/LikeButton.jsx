@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { reducedMotion } from "../hooks/useMotion";
 import { Heart } from "lucide-react";
 import { apiGet } from "../utils/api";
 
@@ -40,6 +41,17 @@ function LikeTooltip({ id, sessionId, token, below, onDismiss }) {
 
 export function LikeButton({ sessionId, count = 0, token, mine, liked, pending, onLike }) {
   const id = useId();
+  const heart = useRef(null);
+  const previous = useRef(liked);
+  useEffect(() => {
+    if (liked && !previous.current && !reducedMotion()) {
+      heart.current?.animate?.(
+        [{ transform: "scale(1)" }, { transform: "scale(1.38)" }, { transform: "scale(.92)" }, { transform: "scale(1)" }],
+        { duration: 360, easing: "ease-out" },
+      );
+    }
+    previous.current = liked;
+  }, [liked]);
   const [placement, setPlacement] = useState(null);
   const show = (element) => setPlacement(element.getBoundingClientRect().top < 100 ? "below" : "above");
   const open = token && count > 0 && !pending && placement;
@@ -63,7 +75,7 @@ export function LikeButton({ sessionId, count = 0, token, mine, liked, pending, 
         onClick={mine || pending ? undefined : () => onLike(sessionId)}
         aria-label={label}
       >
-        <Heart size={16} fill={liked ? "currentColor" : "none"} />
+        <Heart ref={heart} size={16} fill={liked ? "currentColor" : "none"} />
         {count}
       </button>
       {open && (

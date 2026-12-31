@@ -4,10 +4,12 @@ import { TeamRouteInput } from "../components/TeamRouteInput";
 import { SportSwitch } from "../components/Sport";
 import { dateKey, distanceLabel, duration, plural, speed, sports, secondsFromSpeed } from "../utils/appUtils";
 import dayjs from "dayjs";
+import { reducedMotion } from "../hooks/useMotion";
 import { readActivities } from "../utils/parseCSV";
 
 export function Modal({ title, onClose, children, className, onEdit, onDelete }) {
   const ref = useRef(null);
+  const drag = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -15,6 +17,25 @@ export function Modal({ title, onClose, children, className, onEdit, onDelete })
     node.showModal();
     return () => node.close();
   }, []);
+  function beginDrag(event) {
+    if (busy || event.pointerType !== "touch" || !event.isPrimary ||
+        event.target.closest("button, a, input") || !window.matchMedia("(max-width: 780px)").matches) return;
+    drag.current = { id: event.pointerId, y: event.clientY, x: event.clientX };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function moveDrag(event) {
+    const origin = drag.current;
+    if (event.pointerId !== origin?.id || reducedMotion()) return;
+    ref.current.style.translate = "0 " + Math.max(0, (event.clientY - origin.y) * .65) + "px";
+  }
+  function endDrag(event) {
+    const origin = drag.current;
+    if (event.pointerId !== origin?.id) return;
+    drag.current = null;
+    ref.current.style.translate = "";
+    const dy = event.clientY - origin.y;
+    if (!busy && event.type === "pointerup" && dy > 80 && dy > Math.abs(event.clientX - origin.x) * 1.5) onClose();
+  }
   const run = async (action) => {
     setError("");
     setBusy(true);
@@ -40,7 +61,8 @@ export function Modal({ title, onClose, children, className, onEdit, onDelete })
       }}
     >
       <div className="dialog-content">
-        <div className="panel-head">
+        <div className="panel-head" onPointerDown={beginDrag} onPointerMove={moveDrag}
+          onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
           <h2 id="modal-heading">{title}</h2>
           {onEdit && onDelete && (
             <div className="activity-actions">

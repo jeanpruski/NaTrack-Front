@@ -157,7 +157,7 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
                   onClick={() => (unit === "month" && onMonth ? onMonth(bin.firstId) : setFocus(i))}
                 >
                   {!dense && total > 0 && <small>{barLabel(total)}</small>}
-                  <i style={{ height: (100 * total) / max + "%" }}>
+                  <i style={{ "--bin": i / data.length, height: (100 * total) / max + "%" }}>
                     {parts.map((type) => (
                       <em key={type} style={{ ...color(type), height: (100 * bin[type]) / total + "%" }} />
                     ))}

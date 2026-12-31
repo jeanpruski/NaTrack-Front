@@ -1,4 +1,5 @@
 import React, { createContext, lazy, Suspense, useState } from "react";
+import { LoadingBlocks } from "../components/Motion";
 export const PlaceLabels = createContext(null);
 export const MapPreference = createContext(null);
 export function MapSettings({ children }) {
@@ -8,7 +9,7 @@ export function MapSettings({ children }) {
 const TrackMap = lazy(() => import("./TrackMap"));
 export function MapView(props) {
   return (
-    <Suspense fallback={<div className="empty">Chargement GPS…</div>}>
+    <Suspense fallback={<LoadingBlocks compact label="Chargement GPS…" />}>
       <TrackMap {...props} />
     </Suspense>
   );

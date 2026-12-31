@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { ArrowUpRight } from "lucide-react";
 import { dateKey, plural, sports, types } from "../utils/appUtils";
 
-function SportDay({ date, rows = [], onDay, annual }) {
+function SportDay({ date, rows = [], onDay, annual, column }) {
   const disciplines = types.filter((type) => rows.some((row) => row.type === type));
   const names = disciplines.map((type) => sports[type].label).join(", ");
   const description = [date.format("dddd D MMMM YYYY"), plural(rows.length, "séance"), names]
@@ -26,7 +26,7 @@ function SportDay({ date, rows = [], onDay, annual }) {
       disabled={!rows.length}
       title={description}
       aria-label={description}
-      style={{ background }}
+      style={{ background, "--week": column }}
       onClick={() => onDay(rows)}
     >
       {!annual && date.date()}
@@ -58,7 +58,7 @@ export function SportCalendar({ items, label, onDay, visit, annual }) {
   const cells = Array.from({ length: length + offset }, (_, i) => {
     if (i < offset) return <span key={i} />;
     const date = start.add(i - offset, "day");
-    return <SportDay key={i} date={date} rows={days.get(dateKey(date))} onDay={onDay} annual={annual} />;
+    return <SportDay key={i} date={date} rows={days.get(dateKey(date))} onDay={onDay} annual={annual} column={Math.floor(i / 7)} />;
   });
   const legend = (
     <div className="legend calendar-key">

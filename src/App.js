@@ -38,6 +38,8 @@ import { MemberAccount, StravaInvite } from "./sections/MemberAccount";
 import { Bilan } from "./atlas/Bilan";
 import { TravelCalendar } from "./atlas/Explorer";
 import { ActivityRoute } from "./atlas/Analysis";
+import { LoadingBlocks, MotionReady } from "./components/Motion";
+import { useMotion } from "./hooks/useMotion";
 import { MapSettings } from "./atlas/MapView";
 import { useTracks } from "./atlas/useTracks";
 import { LikeInbox } from "./components/LikeInbox";
@@ -234,6 +236,8 @@ export default function App() {
   const starting = archive
     ? !data.news.rows && !data.news.error
     : !error && (loading || data.personalLoading);
+  const [presented, setPresented] = useState(false);
+  const mainRef = useMotion(presented, urlFor(route), user?.id);
   const [minimumElapsed, setMinimumElapsed] = useState(false);
   useEffect(() => {
     let timer;
@@ -250,20 +254,23 @@ export default function App() {
   useEffect(() => {
     if (!minimumElapsed || starting) return;
     const loader = document.getElementById("page-loader");
-    if (!loader || loader.classList.contains("is-leaving")) return;
+    if (!loader) { setPresented(true); return; }
+    if (loader.classList.contains("is-leaving")) return;
+    setPresented(true);
+    const finish = () => loader.remove();
     const logo = loader.querySelector(".loader-logo img");
     if (!logo || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      loader.remove();
+      finish();
       return;
     }
 
     loader.setAttribute("aria-hidden", "true");
     loader.classList.add("is-leaving");
     // Retirer aussi le voile si le navigateur interrompt l’animation.
-    const fallback = setTimeout(() => loader.remove(), 850);
+    const fallback = setTimeout(finish, 850);
     logo.addEventListener("animationend", () => {
       clearTimeout(fallback);
-      loader.remove();
+      finish();
     }, { once: true });
   }, [minimumElapsed, starting]);
 
@@ -459,7 +466,8 @@ export default function App() {
         refresh={refresh}
         refreshing={refreshing}
       />
-      <main className="wrap">
+      <MotionReady.Provider value={presented}>
+      <main ref={mainRef} className="wrap">
         {home && <h1 className="sr-only">NaTrack · Activités récentes et classement</h1>}
         {reviewButton()}
         {isProfile && (
@@ -549,10 +557,7 @@ export default function App() {
             </button>
           </section>
         ) : loading ? (
-          <div className="panel empty" role="status">
-            <RefreshCw className="spin" />
-            Chargement des séances…
-          </div>
+          <LoadingBlocks />
         ) : missing ? (
           <div className="panel empty">Ce profil n’est pas disponible.</div>
         ) : (
@@ -633,6 +638,7 @@ export default function App() {
           </div>
         )}
       </main>
+      </MotionReady.Provider>
       {notice && (
         <button className="toast" role="status" onClick={() => setNotice("")}>
           {notice}

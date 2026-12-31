@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { Bike, Dumbbell, Footprints, LayoutGrid } from "lucide-react";
 import { filterModes, sports, types } from "../utils/appUtils";
 
@@ -42,9 +42,25 @@ export function SportIcon({ type, size = 20 }) {
 }
 
 export function SportSwitch({ mode, onChange, all = true, modes = all ? filterModes : types }) {
+  const group = useRef(null);
+  useLayoutEffect(() => {
+    const node = group.current;
+    const active = node.querySelector('[aria-pressed="true"]');
+    if (!active || !node.closest(".filters")) return;
+    function align() {
+      node.style.setProperty("--sport-x", active.offsetLeft + "px");
+      node.style.setProperty("--sport-width", active.offsetWidth + "px");
+    }
+    align();
+    if (!window.ResizeObserver) return;
+    const observer = new ResizeObserver(align);
+    observer.observe(node);
+    for (const button of node.children) observer.observe(button);
+    return () => observer.disconnect();
+  }, [mode, modes]);
   const label = (id) => id === "land" ? "Terrestre" : sports[id]?.label || "Tout";
   return (
-    <div className="sports" role="group" aria-label="Sport">
+    <div ref={group} className="sports" role="group" aria-label="Sport">
       {modes.map((id) => (
         <button
           type="button"

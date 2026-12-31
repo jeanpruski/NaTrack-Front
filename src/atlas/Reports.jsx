@@ -1,3 +1,4 @@
+import { KmTotal } from "../components/Motion";
 import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import {
@@ -19,7 +20,6 @@ import { VolumeChart } from "../sections/Overview";
 import { Medal } from "../sections/Scoreboard";
 import { apiGet } from "../utils/api";
 import {
-  km,
   statsFor,
   speed,
   plural,
@@ -86,7 +86,7 @@ function PeriodHead({ items, mode, time, annual, previous, gps, visit, onOpen, l
             duration(value, true)
           ) : (
             <>
-              {km(value)} <em>km</em>
+              <KmTotal meters={value} /> <em>km</em>
             </>
           )}
         </div>

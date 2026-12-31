@@ -14,6 +14,7 @@ import { apiGet, apiJson } from "../utils/api";
 import { sessionEfforts } from "../utils/runningRecords";
 import { routePoints } from "../utils/routePoints";
 import { distanceLabel, duration, km, number, speed, sports } from "../utils/appUtils";
+import { LoadingBlocks } from "../components/Motion";
 import { MapView } from "./MapView";
 import { compareSplits, paceLabel, sameRoute, seriesFor, signed, track } from "./geometry";
 
@@ -464,9 +465,7 @@ export function ActivityRoute({
         {!strength && (
           <div className="analysis-map">
             {loading ? (
-              <div className="empty">
-                <RefreshCw className="spin" /> Chargement du tracé…
-              </div>
+              <LoadingBlocks compact label="Chargement du tracé…" />
             ) : path ? (
               <MapView rows={rows} series={series} cursor={active} />
             ) : (

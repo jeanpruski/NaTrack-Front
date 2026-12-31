@@ -11,6 +11,7 @@ import "./sections/scoreboard.css";
 import "./sections/account.css";
 import "./components/profile-photo.css";
 import "./atlas/explore.css";
+import "./motion.css";
 import reportWebVitals from './reportWebVitals';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
