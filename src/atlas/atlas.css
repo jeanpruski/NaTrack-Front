@@ -871,18 +871,13 @@ main.wrap {
   inset: 0;
   color: var(--accent);
 }
-.day-mosaic .day-dividers {
-  width: 100%;
-  height: 100%;
-  color: var(--line);
-}
 .day-mosaic span svg {
   position: absolute;
   left: var(--x);
   top: var(--y);
   translate: -50% -50%;
 }
-.month-grid button svg:not(.thumb, .day-dividers) {
+.month-grid button svg:not(.thumb) {
   --icon-size: min(34px, 40cqw, 31cqh);
   width: var(--icon-size);
   height: var(--icon-size);

@@ -15,7 +15,7 @@ test.each([2, 3, 4, 5])("le calendrier regroupe %i séances sans perdre de parco
   render(<TravelCalendar rows={events} period={period} gps={{ results }} onDay={onDay} />);
   const day = screen.getByRole("button", { name: /8 mars 2026 · .*séances · Renforcement/ });
   expect(day.querySelectorAll(".day-mosaic span svg")).toHaveLength(Math.min(4, count));
-  expect(day.querySelector(".day-dividers path")).toHaveAttribute("d");
+  expect(day.querySelector(".day-mosaic > svg")).toBeNull();
   expect(day.querySelectorAll(".thumb")).toHaveLength(1);
   expect(day).not.toHaveTextContent("+");
   if (count > 4) expect(day).toHaveTextContent("×5");
