@@ -17,6 +17,34 @@ export function Modal({ title, onClose, children, className, onEdit, onDelete })
     node.showModal();
     return () => node.close();
   }, []);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (className !== "route-dialog" || !dialog.animate) return;
+    // Mesurer dès l’insertion des détails, avant la prochaine image.
+    const content = dialog.querySelector(".dialog-content");
+    let height = dialog.offsetHeight;
+    let width = dialog.offsetWidth;
+    let growth;
+    const observer = new MutationObserver(changes => {
+      // Les déplacements du curseur et le dessin GPS ne redimensionnent pas la fiche.
+      if (changes.every(({ target }) => target.closest(".analysis-map, .track-profile"))) return;
+      const from = growth?.playState === "running" ? dialog.offsetHeight : height;
+      growth?.cancel();
+      height = dialog.offsetHeight;
+      const resized = width !== dialog.offsetWidth;
+      width = dialog.offsetWidth;
+      if (resized || height <= from + 2 || reducedMotion()) return;
+      growth = dialog.animate(
+        [{ height: from + "px" }, { height: height + "px" }],
+        { duration: 360, easing: "cubic-bezier(.22,.7,.25,1)" },
+      );
+    });
+    observer.observe(content, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      growth?.cancel();
+    };
+  }, [className]);
   function beginDrag(event) {
     if (busy || event.pointerType !== "touch" || !event.isPrimary ||
         event.target.closest("button, a, input") || !window.matchMedia("(max-width: 780px)").matches) return;

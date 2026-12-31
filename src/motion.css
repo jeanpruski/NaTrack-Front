@@ -78,6 +78,7 @@
     scale: .96;
   }
   dialog[open] { animation: modal-in .22s ease-out; }
+  .route-dialog .track-profile { animation: profile-in .32s ease-out; }
   dialog[open]::backdrop { animation: veil-in .24s ease-out; }
   .skeleton i { animation: shimmer 1.6s linear infinite; }
   .report-bars.draw-series button > i {
@@ -111,6 +112,7 @@
 @media (prefers-reduced-motion: reduce) {
   .report-bars i, .filters button, .podium-member, button { transition: none; }
 }
+@keyframes profile-in { from { opacity: 0; translate: 0 10px; } }
 @keyframes calendar-in { from { opacity: .15; translate: 0 7px; scale: .94; } }
 @keyframes day-in { from { opacity: .2; scale: .74; } }
 @keyframes bars-in { from { transform: scaleY(0); } }
