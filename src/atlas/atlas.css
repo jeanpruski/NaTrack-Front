@@ -502,8 +502,9 @@ h1,
   text-align: center;
 }
 .month-grid button {
-  container-type: size;
-  height: clamp(90px, 8vw, 130px);
+  container-type: inline-size;
+  --day-size: clamp(90px, 8vw, 130px);
+  min-height: var(--day-size);
   background: var(--surface);
   position: relative;
   display: grid;
@@ -545,21 +546,21 @@ h1,
   color: var(--accent);
   padding-top: 12px;
 }
-:is(.cell-sport, .day-mosaic > span).walk {
+:is(.cell-sport, .day-mosaic > span, .day-metrics small).walk {
   color: #708400;
 }
-:is(.cell-sport, .day-mosaic > span).bike { color: #c85800; }
-.dark :is(.cell-sport, .day-mosaic > span).bike { color: #ffae67; }
-:is(.cell-sport, .day-mosaic > span).swim {
+:is(.cell-sport, .day-mosaic > span, .day-metrics small).bike { color: #c85800; }
+.dark :is(.cell-sport, .day-mosaic > span, .day-metrics small).bike { color: #ffae67; }
+:is(.cell-sport, .day-mosaic > span, .day-metrics small).swim {
   color: #0887ee;
 }
-:is(.cell-sport, .day-mosaic > span).strength {
+:is(.cell-sport, .day-mosaic > span, .day-metrics small).strength {
   color: #9255e9;
 }
-.dark :is(.cell-sport, .day-mosaic > span).walk {
+.dark :is(.cell-sport, .day-mosaic > span, .day-metrics small).walk {
   color: #c7e347;
 }
-.dark :is(.cell-sport, .day-mosaic > span).strength {
+.dark :is(.cell-sport, .day-mosaic > span, .day-metrics small).strength {
   color: #c19df8;
 }
 .cell-sport .thumb {
@@ -620,12 +621,7 @@ h1,
     35px 35px,
     auto;
 }
-.geo-light .geo-canvas.leaflet-container {
-  background-color: #e8f1e7;
-  background-image:
-    linear-gradient(#9fbfb947 1px, transparent 1px), linear-gradient(90deg, #9fbfb947 1px, transparent 1px);
-}
-.geo-map:not(.geo-light) .leaflet-tile-pane {
+.geo-map .leaflet-tile-pane {
   filter: grayscale(1) invert(1) brightness(1.7);
   mix-blend-mode: screen;
   opacity: 0.55;
@@ -844,7 +840,7 @@ main.wrap {
   bottom: 2px;
   left: 8px;
 }
-.geo-map:not(.geo-light) .leaflet-control-scale-line {
+.geo-map .leaflet-control-scale-line {
   background: var(--deep);
   color: white;
   border-color: white;
@@ -857,15 +853,30 @@ main.wrap {
   margin-bottom: 40px;
 }
 
-/* Calendrier : deux moitiés, trois secteurs ou quatre quartiers. */
-.day-mosaic {
-  position: absolute;
-  inset: 23% 4% 4%;
-  overflow: hidden;
-  border-radius: 4px;
+/* Les chiffres restent dans l’ordre des miniatures et passent à la ligne si nécessaire. */
+.multi-day {
+  width: 100%;
+  padding: calc(var(--day-size) * .2) 0 4px;
   pointer-events: none;
 }
-.month-grid .day-mosaic > span { background: transparent; }
+.day-mosaic {
+  position: relative;
+  margin: 0 4%;
+  height: calc(var(--day-size) * .58);
+}
+.day-metrics.cell-sport {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1px 5px;
+  padding: 0;
+}
+.month-grid .day-metrics small {
+  white-space: nowrap;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+.month-grid .day-mosaic > span, .month-grid .day-metrics small { background: transparent; }
 .day-mosaic > span {
   position: absolute;
   inset: 0;
@@ -878,7 +889,7 @@ main.wrap {
   translate: -50% -50%;
 }
 .month-grid button svg:not(.thumb) {
-  --icon-size: min(34px, 40cqw, 31cqh);
+  --icon-size: min(34px, 40cqw, var(--day-size) * .31);
   width: var(--icon-size);
   height: var(--icon-size);
 }
@@ -886,34 +897,33 @@ main.wrap {
   width: 35%;
   height: 39%;
 }
-.day-mosaic .thumb polyline { stroke-width: 1.6; }
 .day-mosaic[data-count="2"] span .thumb { width: 43%; height: 47%; }
 .day-mosaic[data-count="2"] span:first-child {
-  --x: 25%; --y: 26%;
+  --x: 36%; --y: 35%;
 }
 .day-mosaic[data-count="2"] span:last-of-type {
-  --x: 75%; --y: 74%;
+  --x: 64%; --y: 65%;
 }
 .day-mosaic[data-count="3"] span:first-child {
-  --x: 23%; --y: 28%;
+  --x: 33%; --y: 34%;
 }
 .day-mosaic[data-count="3"] span:nth-child(2) {
-  --x: 77%; --y: 28%;
+  --x: 67%; --y: 34%;
 }
 .day-mosaic[data-count="3"] span:last-of-type {
-  --x: 50%; --y: 78%;
+  --x: 50%; --y: 68%;
 }
 .day-mosaic[data-count="4"] span:first-child {
-  --x: 27%; --y: 23%;
+  --x: 35%; --y: 31%;
 }
 .day-mosaic[data-count="4"] span:nth-child(2) {
-  --x: 77%; --y: 27%;
+  --x: 67%; --y: 35%;
 }
 .day-mosaic[data-count="4"] span:nth-child(3) {
-  --x: 23%; --y: 73%;
+  --x: 33%; --y: 65%;
 }
 .day-mosaic[data-count="4"] span:last-of-type {
-  --x: 73%; --y: 77%;
+  --x: 65%; --y: 69%;
 }
 .day-preview .sport-cover {
   color: var(--sport);

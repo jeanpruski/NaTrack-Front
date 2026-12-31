@@ -148,7 +148,6 @@ export default function TrackMap({
   const completed = useRef(null);
   const [drawing, setDrawing] = useState(false);
   const expandOnReturn = useRef(false);
-  const lightMap = mode === "single" && compact;
   const canExpand = (focusLatest && rows.length > 1) || !!onClearSelection;
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -420,11 +419,7 @@ export default function TrackMap({
     };
   }, [streets, compact]);
   return (
-    <div
-      className={
-        "geo-map" + (compact ? " compact" : "") + (lightMap ? " geo-light" : "")
-      }
-    >
+    <div className={compact ? "geo-map compact" : "geo-map"}>
       <div ref={box} className="geo-canvas" role="region" aria-label={label} />
       {!compact && (
         <>

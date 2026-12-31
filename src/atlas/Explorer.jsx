@@ -28,15 +28,20 @@ const metric = row => row.type === "strength" ? duration(row.duration_s, true) :
 function DayMosaic({ events, gps }) {
   const visible = events.slice(0, 4);
   return (
-    <div className="day-mosaic" data-count={visible.length} aria-hidden="true">
-      {visible.map(event => {
-        const points = gps.results.get(String(event.id))?.points;
-        return (
-          <span key={event.id} className={event.type}>
-            {points?.length ? <Trace points={points} /> : <SportIcon type={event.type} />}
-          </span>
-        );
-      })}
+    <div className="multi-day" aria-hidden="true">
+      <div className="day-mosaic" data-count={visible.length}>
+        {visible.map(event => {
+          const points = gps.results.get(String(event.id))?.points;
+          return (
+            <span key={event.id} className={event.type}>
+              {points?.length ? <Trace points={points} /> : <SportIcon type={event.type} />}
+            </span>
+          );
+        })}
+      </div>
+      <div className="cell-sport day-metrics">
+        {visible.map(event => <small key={event.id} className={event.type}>{metric(event)}</small>)}
+      </div>
     </div>
   );
 }

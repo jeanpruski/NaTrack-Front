@@ -527,7 +527,7 @@ dialog.route-dialog {
     margin-bottom: 18px;
   }
   .month-grid button {
-    height: 80px;
+    --day-size: 80px;
   }
   .month-body {
     gap: 0;
@@ -664,7 +664,7 @@ dialog.route-dialog {
     width: 100%;
   }
   .month-grid button {
-    height: 72px;
+    --day-size: 72px;
   }
   .month-grid > b {
     font-size: 9px;
