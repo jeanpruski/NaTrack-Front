@@ -3,7 +3,7 @@ import { usePageState } from "../hooks/usePageState";
 import dayjs from "dayjs";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPinOff, RefreshCw } from "lucide-react";
 import { SportIcon } from "../components/Sport";
-import { dateKey, distanceLabel, duration, plural, speed, sports, statsFor, types } from "../utils/appUtils";
+import { byDaySequence, dateKey, distanceLabel, duration, plural, speed, sports, statsFor, types } from "../utils/appUtils";
 import { groupLocations, localSpots } from "./geography";
 import { groupRoutes, thumbnail } from "./geometry";
 import { MapView } from "./MapView";
@@ -48,7 +48,7 @@ function SessionPreview({ row, gps, onOpen }) {
   return (
     <article className="day-preview" style={{ "--sport": sports[row.type].color }}>
       <div className={shape ? "mini-map" : "mini-map sport-cover"}>
-        {shape ? <MapView rows={[shape]} compact /> : <SportIcon type={row.type} size={80} />}
+        {shape ? <MapView rows={[shape]} compact lineColor={sports[row.type].color} /> : <SportIcon type={row.type} size={80} />}
       </div>
       <div className="day-copy">
         <div className="eyebrow">{dayjs(row.date).format("dddd D MMMM YYYY")}</div>
@@ -88,7 +88,13 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
   const [picked, setPicked] = usePageState("picked", null);
   const items = rows.filter((r) => r.date.startsWith(month.format("YYYY-MM")));
   const stats = statsFor(items);
-  const active = items.find((r) => r.id === picked) || items[0];
+  const days = new Map();
+  for (const item of items) {
+    if (!days.has(item.date)) days.set(item.date, []);
+    days.get(item.date).push(item);
+  }
+  for (const events of days.values()) events.sort(byDaySequence);
+  const active = items.find((r) => r.id === picked) || days.get(items[0]?.date)?.[0];
   const offset = (month.day() + 6) % 7;
   const cells = Math.ceil((month.daysInMonth() + offset) / 7) * 7;
   return (
@@ -134,7 +140,7 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
             ))}
             {Array.from({ length: cells }, (_, i) => {
               const day = month.add(i - offset, "day");
-              const events = items.filter((r) => r.date === dateKey(day));
+              const events = days.get(dateKey(day)) || [];
               const row = events[0];
               const multiple = events.length > 1;
               const summary = events.map(event => sports[event.type].label + " · " + metric(event)).join(" / ");

@@ -199,6 +199,16 @@ export function getPeriod(range, now = dayjs()) {
   return { label, from: dateKey(start), to: dateKey(end) };
 }
 
+// Dans une journée, le rang 1 fourni par l’API correspond à la dernière
+// séance terminée (ou saisie à la main). Les imports sans horaire restent à la fin.
+export function byDaySequence(a, b) {
+  const order = (b.recent_order ?? 0) - (a.recent_order ?? 0);
+  if (order) return order;
+  const start = a.start_datetime || a.created_at || "";
+  const other = b.start_datetime || b.created_at || "";
+  return Number(!start) - Number(!other) || start.localeCompare(other);
+}
+
 export function byRecent(a, b) {
   return (
     b.date.localeCompare(a.date) ||

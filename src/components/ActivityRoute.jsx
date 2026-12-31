@@ -1,13 +1,13 @@
 import "./ActivityRoute.css";
 import React from "react";
 import { ChevronRight } from "lucide-react";
-import { distanceLabel, duration, sports } from "../utils/appUtils";
+import { byDaySequence, distanceLabel, duration, sports } from "../utils/appUtils";
 import { SportIcon } from "./Sport";
 
 export function DayActivities({ rows, onSelect }) {
   return (
     <div className="day-choices">
-      {rows.map((row) => (
+      {[...rows].sort(byDaySequence).map((row) => (
         <button key={row.id} onClick={() => onSelect(row)}>
           <span className={`sport-icon ${row.type}`}>
             <SportIcon type={row.type} />

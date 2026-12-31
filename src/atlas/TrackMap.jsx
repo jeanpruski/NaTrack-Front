@@ -20,7 +20,7 @@ const RouteCanvas = L.Canvas.extend({
   },
 });
 
-function paint(layer, rows, mode, series, selection, portions, accent) {
+function paint(layer, rows, mode, series, selection, portions, accent, lineColor) {
   function stroke(points, color, weight = 4, opacity = 1) {
     return L.polyline(points, { color, weight, opacity, interactive: false, smoothFactor: 0.6 }).addTo(layer);
   }
@@ -71,7 +71,7 @@ function paint(layer, rows, mode, series, selection, portions, accent) {
     const { points, distance } = rows[0];
     const path = track(points);
     stroke(points, "#052636", 7, 0.88);
-    stroke(points, mode === "compare" ? "#4bdcff" : "#04dbad", 3.8);
+    stroke(points, mode === "compare" ? "#4bdcff" : lineColor, 3.8);
     if (mode !== "compare" && series?.length > 1 && series.some((s) => s.pace != null)) {
       const values = series
         .map((s) => s.pace)
@@ -127,6 +127,7 @@ function paint(layer, rows, mode, series, selection, portions, accent) {
 export default function TrackMap({
   rows,
   mode = "single",
+  lineColor = "#04dbad",
   series,
   cursor,
   selection,
@@ -364,7 +365,7 @@ export default function TrackMap({
   useEffect(() => {
     const map = instance.current;
     const layer = L.layerGroup().addTo(map);
-    const render = () => paint(layer, rows, mode, series, selection, portions, accent);
+    const render = () => paint(layer, rows, mode, series, selection, portions, accent, lineColor);
     let cancel;
     if (mode === "single" && !compact && !reducedMotion() && completed.current !== rows[0].id) {
       setDrawing(true);
@@ -381,7 +382,7 @@ export default function TrackMap({
       cancel?.();
       layer.remove();
     };
-  }, [rows, mode, series, selection, compact, portions, accent]);
+  }, [rows, mode, series, selection, compact, portions, accent, lineColor]);
   const movingPin = useRef(null);
   useEffect(() => {
     if (!cursor || drawing) {
