@@ -133,10 +133,13 @@
     mix-blend-mode: normal;
   }
   ::view-transition-new(root) {
-    animation: theme-in .48s cubic-bezier(.3,.65,.25,1) both;
+    mask-image: radial-gradient(circle closest-side, #000 67%, transparent 100%);
+    mask-repeat: no-repeat;
+    animation: theme-in .58s cubic-bezier(.3,.6,.3,1) both;
   }
 }
 @keyframes theme-in {
-  from { clip-path: circle(0 at var(--theme-origin)); }
-  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+  from { mask-size: 0 0; mask-position: var(--theme-origin); opacity: .35; }
+  60% { opacity: 1; }
+  to { mask-size: var(--theme-size) var(--theme-size); mask-position: var(--theme-end); }
 }

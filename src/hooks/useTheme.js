@@ -33,8 +33,11 @@ export function useTheme() {
     const y = button.top + button.height / 2;
     const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
     const style = document.documentElement.style;
+    // Les deux tiers intérieurs du masque sont opaques, le bord est progressif.
+    const size = 3 * Math.ceil(radius);
     style.setProperty("--theme-origin", x + "px " + y + "px");
-    style.setProperty("--theme-radius", Math.ceil(radius) + "px");
+    style.setProperty("--theme-end", (x - size / 2) + "px " + (y - size / 2) + "px");
+    style.setProperty("--theme-size", size + "px");
     document.startViewTransition(() => flushSync(toggle));
   }
   return { isDark, toggleTheme };
