@@ -125,3 +125,18 @@
 @media (prefers-reduced-motion: no-preference) {
   .rank-track i { transition: width 420ms cubic-bezier(.22,.7,.25,1); }
 }
+
+/* Le nouveau thème se déploie depuis le bouton soleil/lune. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: theme-in .48s cubic-bezier(.3,.65,.25,1) both;
+  }
+}
+@keyframes theme-in {
+  from { clip-path: circle(0 at var(--theme-origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}
