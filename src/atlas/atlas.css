@@ -855,3 +855,78 @@ main.wrap {
 .trend {
   margin-bottom: 40px;
 }
+
+/* Calendrier : deux moitiés, trois secteurs ou quatre quartiers. */
+.day-mosaic {
+  position: absolute;
+  inset: 23% 4% 4%;
+  overflow: hidden;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.day-mosaic > span {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--sport) 20%, var(--deep));
+  color: color-mix(in srgb, var(--sport) 80%, white);
+}
+.day-mosaic svg {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+  width: 35%;
+  height: 39%;
+}
+.day-mosaic .thumb polyline { stroke-width: 1.6; }
+.day-mosaic[data-count="2"] svg { width: 43%; height: 47%; }
+.day-mosaic[data-count="2"] span:first-child {
+  clip-path: polygon(0 0, 100% 0, 0 98%);
+  --x: 25%; --y: 26%;
+}
+.day-mosaic[data-count="2"] span:last-child {
+  clip-path: polygon(100% 2%, 100% 100%, 0 100%);
+  --x: 75%; --y: 74%;
+}
+.day-mosaic[data-count="3"] span:first-child {
+  clip-path: polygon(0 0, 49% 0, 49% 36%, 0 92%);
+  --x: 23%; --y: 28%;
+}
+.day-mosaic[data-count="3"] span:nth-child(2) {
+  clip-path: polygon(51% 0, 100% 0, 100% 92%, 51% 36%);
+  --x: 77%; --y: 28%;
+}
+.day-mosaic[data-count="3"] span:last-child {
+  clip-path: polygon(0 95%, 50% 38%, 100% 95%, 100% 100%, 0 100%);
+  --x: 50%; --y: 78%;
+}
+.day-mosaic[data-count="4"] span:first-child {
+  clip-path: polygon(0 0, 56% 0, 49% 49%, 0 42%);
+  --x: 27%; --y: 23%;
+}
+.day-mosaic[data-count="4"] span:nth-child(2) {
+  clip-path: polygon(58% 0, 100% 0, 100% 56%, 51% 49%);
+  --x: 77%; --y: 27%;
+}
+.day-mosaic[data-count="4"] span:nth-child(3) {
+  clip-path: polygon(0 44%, 49% 51%, 42% 100%, 0 100%);
+  --x: 23%; --y: 73%;
+}
+.day-mosaic[data-count="4"] span:last-child {
+  clip-path: polygon(51% 51%, 100% 58%, 100% 100%, 44% 100%);
+  --x: 73%; --y: 77%;
+}
+.day-preview .sport-cover {
+  color: var(--sport);
+  background: radial-gradient(circle, color-mix(in srgb, var(--sport) 20%, var(--deep)), var(--deep) 85%);
+  border-bottom: 2px solid var(--sport);
+}
+.sport-cover + .day-copy .eyebrow {
+  color: color-mix(in srgb, var(--sport) 77%, white);
+}
+.sport-cover + .day-copy .action-lime {
+  background: color-mix(in srgb, var(--sport) 77%, white);
+}
+.sport-cover + .day-copy .action-lime:hover {
+  background: color-mix(in srgb, var(--sport) 55%, white);
+}

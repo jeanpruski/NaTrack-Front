@@ -1,0 +1,29 @@
+import React from "react";
+import { render, fireEvent, screen } from "@testing-library/react";
+import { TravelCalendar } from "./Explorer";
+import { sports } from "../utils/appUtils";
+
+const rows = ["strength", "run", "swim", "bike", "walk"].map((type, id) => ({
+  type, id, date: "2026-03-08", distance: id * 1000, duration_s: 1200,
+}));
+const period = { from: "2026-03-01", to: "2026-03-31" };
+
+test.each([2, 3, 4, 5])("le calendrier regroupe %i séances sans perdre de parcours au clic", count => {
+  const events = rows.slice(0, count);
+  const onDay = jest.fn();
+  const results = new Map([["1", { points: [[45, 4], [46, 5]] }]]);
+  render(<TravelCalendar rows={events} period={period} gps={{ results }} onDay={onDay} />);
+  const day = screen.getByRole("button", { name: /8 mars 2026 · .*séances · Renforcement/ });
+  expect(day.querySelectorAll(".day-mosaic svg")).toHaveLength(Math.min(4, count));
+  expect(day.querySelectorAll(".thumb")).toHaveLength(1);
+  expect(day).not.toHaveTextContent("+");
+  if (count > 4) expect(day).toHaveTextContent("×5");
+  fireEvent.click(day);
+  expect(onDay).toHaveBeenCalledWith(events);
+});
+
+test.each(rows)("couleur de l’aperçu sans GPS pour $type", row => {
+  const { container } = render(<TravelCalendar rows={[row]} period={period} gps={{ results: new Map() }} />);
+  expect(container.querySelector(".sport-cover")).toBeVisible();
+  expect(container.querySelector(".day-preview").style.getPropertyValue("--sport")).toBe(sports[row.type].color);
+});

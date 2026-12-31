@@ -22,11 +22,30 @@ export function Trace({ points }) {
     </svg>
   );
 }
+const metric = row => row.type === "strength" ? duration(row.duration_s, true) : distanceLabel(row.distance);
+
+// Chaque miniature reste entière dans son secteur, même pour les tracés allongés.
+function DayMosaic({ events, gps }) {
+  const visible = events.slice(0, 4);
+  return (
+    <div className="day-mosaic" data-count={visible.length} aria-hidden="true">
+      {visible.map(event => {
+        const points = gps.results.get(String(event.id))?.points;
+        return (
+          <span key={event.id} style={{ "--sport": sports[event.type].color }}>
+            {points?.length ? <Trace points={points} /> : <SportIcon type={event.type} />}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function SessionPreview({ row, gps, onOpen }) {
   const shape = gps.results.get(String(row.id));
   return (
-    <article className="day-preview">
-      <div className="mini-map">
+    <article className="day-preview" style={{ "--sport": sports[row.type].color }}>
+      <div className={shape ? "mini-map" : "mini-map sport-cover"}>
         {shape ? <MapView rows={[shape]} compact /> : <SportIcon type={row.type} size={80} />}
       </div>
       <div className="day-copy">
@@ -116,9 +135,8 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
               const events = items.filter((r) => r.date === dateKey(day));
               const row = events[0];
               const shape = row && gps.results.get(String(row.id));
-              const value =
-                row &&
-                (row.type === "strength" ? duration(row.duration_s, true) : distanceLabel(row.distance));
+              const multiple = events.length > 1;
+              const summary = events.map(event => sports[event.type].label + " · " + metric(event)).join(" / ");
               return (
                 <button
                   key={i}
@@ -126,9 +144,10 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
                   className={month.isSame(day, "month") ? "" : "outside"}
                   disabled={!row}
                   aria-pressed={!!row && active.date === row.date}
+                  title={multiple ? summary : undefined}
                   aria-label={
                     day.format("D MMMM YYYY") +
-                    (row ? " · " + plural(events.length, "séance") + " · " + value : "")
+                    (row ? " · " + plural(events.length, "séance") + " · " + summary : "")
                   }
                   onClick={() => {
                     if (events.length > 1) return onDay(events);
@@ -137,11 +156,11 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
                   }}
                 >
                   <span>{day.date()}</span>
-                  {events.length > 1 && <b>+{events.length - 1}</b>}
-                  {row && (
+                  {events.length > 4 && <b>×{events.length}</b>}
+                  {multiple ? <DayMosaic events={events} gps={gps} /> : row && (
                     <div className={"cell-sport " + row.type}>
                       {shape ? <Trace points={shape.points} /> : <SportIcon type={row.type} size={34} />}
-                      <small>{value}</small>
+                      <small>{metric(row)}</small>
                     </div>
                   )}
                 </button>
