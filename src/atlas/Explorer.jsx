@@ -24,24 +24,21 @@ export function Trace({ points }) {
 }
 const metric = row => row.type === "strength" ? duration(row.duration_s, true) : distanceLabel(row.distance);
 
-// Chaque miniature reste entière dans son secteur, même pour les tracés allongés.
+function CalendarActivity({ event, gps }) {
+  const points = gps.results.get(String(event.id))?.points;
+  return (
+    <div className={"cell-sport " + event.type}>
+      {points?.length ? <Trace points={points} /> : <SportIcon type={event.type} size={34} />}
+      <small>{metric(event)}</small>
+    </div>
+  );
+}
+
 function DayMosaic({ events, gps }) {
   const visible = events.slice(0, 4);
   return (
-    <div className="multi-day" aria-hidden="true">
-      <div className="day-mosaic" data-count={visible.length}>
-        {visible.map(event => {
-          const points = gps.results.get(String(event.id))?.points;
-          return (
-            <span key={event.id} className={event.type}>
-              {points?.length ? <Trace points={points} /> : <SportIcon type={event.type} />}
-            </span>
-          );
-        })}
-      </div>
-      <div className="cell-sport day-metrics">
-        {visible.map(event => <small key={event.id} className={event.type}>{metric(event)}</small>)}
-      </div>
+    <div className="day-mosaic" data-count={visible.length} aria-hidden="true">
+      {visible.map(event => <CalendarActivity key={event.id} event={event} gps={gps} />)}
     </div>
   );
 }
@@ -139,7 +136,6 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
               const day = month.add(i - offset, "day");
               const events = items.filter((r) => r.date === dateKey(day));
               const row = events[0];
-              const shape = row && gps.results.get(String(row.id));
               const multiple = events.length > 1;
               const summary = events.map(event => sports[event.type].label + " · " + metric(event)).join(" / ");
               return (
@@ -162,12 +158,8 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
                 >
                   <span>{day.date()}</span>
                   {events.length > 4 && <b>×{events.length}</b>}
-                  {multiple ? <DayMosaic events={events} gps={gps} /> : row && (
-                    <div className={"cell-sport " + row.type}>
-                      {shape ? <Trace points={shape.points} /> : <SportIcon type={row.type} size={34} />}
-                      <small>{metric(row)}</small>
-                    </div>
-                  )}
+                  {multiple ? <DayMosaic events={events} gps={gps} /> :
+                    row && <CalendarActivity event={row} gps={gps} />}
                 </button>
               );
             })}

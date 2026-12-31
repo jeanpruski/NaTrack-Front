@@ -546,21 +546,21 @@ h1,
   color: var(--accent);
   padding-top: 12px;
 }
-:is(.cell-sport, .day-mosaic > span, .day-metrics small).walk {
+.cell-sport.walk {
   color: #708400;
 }
-:is(.cell-sport, .day-mosaic > span, .day-metrics small).bike { color: #c85800; }
-.dark :is(.cell-sport, .day-mosaic > span, .day-metrics small).bike { color: #ffae67; }
-:is(.cell-sport, .day-mosaic > span, .day-metrics small).swim {
+.cell-sport.bike { color: #c85800; }
+.dark .cell-sport.bike { color: #ffae67; }
+.cell-sport.swim {
   color: #0887ee;
 }
-:is(.cell-sport, .day-mosaic > span, .day-metrics small).strength {
+.cell-sport.strength {
   color: #9255e9;
 }
-.dark :is(.cell-sport, .day-mosaic > span, .day-metrics small).walk {
+.dark .cell-sport.walk {
   color: #c7e347;
 }
-.dark :is(.cell-sport, .day-mosaic > span, .day-metrics small).strength {
+.dark .cell-sport.strength {
   color: #c19df8;
 }
 .cell-sport .thumb {
@@ -853,77 +853,41 @@ main.wrap {
   margin-bottom: 40px;
 }
 
-/* Les chiffres restent dans l’ordre des miniatures et passent à la ligne si nécessaire. */
-.multi-day {
-  width: 100%;
-  padding: calc(var(--day-size) * .2) 0 4px;
-  pointer-events: none;
-}
-.day-mosaic {
-  position: relative;
-  margin: 0 4%;
-  height: calc(var(--day-size) * .58);
-}
-.day-metrics.cell-sport {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 1px 5px;
-  padding: 0;
-}
-.month-grid .day-metrics small {
-  white-space: nowrap;
-  line-height: 1.15;
-  letter-spacing: -.025em;
-}
-.month-grid .day-mosaic > span, .month-grid .day-metrics small { background: transparent; }
-.day-mosaic > span {
-  position: absolute;
-  inset: 0;
-  color: var(--accent);
-}
-.day-mosaic span svg {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  translate: -50% -50%;
-}
+/* Chaque tracé et sa mesure restent ensemble quand la case se rétrécit. */
 .month-grid button svg:not(.thumb) {
   --icon-size: min(34px, 40cqw, var(--day-size) * .31);
   width: var(--icon-size);
   height: var(--icon-size);
 }
-.day-mosaic span .thumb {
-  width: 35%;
-  height: 39%;
+.day-mosaic {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 7px 5px;
+  padding: calc(var(--day-size) * .2) 0 6px;
+  pointer-events: none;
 }
-.day-mosaic[data-count="2"] span .thumb { width: 43%; height: 47%; }
-.day-mosaic[data-count="2"] span:first-child {
-  --x: 36%; --y: 35%;
+.day-mosaic .cell-sport {
+  flex: 0 0 41%;
+  min-width: max-content;
+  gap: 2px;
+  padding: 0;
 }
-.day-mosaic[data-count="2"] span:last-of-type {
-  --x: 64%; --y: 65%;
+.day-mosaic small {
+  white-space: nowrap;
+  line-height: 1.15;
+  letter-spacing: -.025em;
 }
-.day-mosaic[data-count="3"] span:first-child {
-  --x: 33%; --y: 34%;
+.day-mosaic .thumb {
+  width: min(36px, 40cqw);
+  height: auto;
+  aspect-ratio: 1;
 }
-.day-mosaic[data-count="3"] span:nth-child(2) {
-  --x: 67%; --y: 34%;
-}
-.day-mosaic[data-count="3"] span:last-of-type {
-  --x: 50%; --y: 68%;
-}
-.day-mosaic[data-count="4"] span:first-child {
-  --x: 35%; --y: 31%;
-}
-.day-mosaic[data-count="4"] span:nth-child(2) {
-  --x: 67%; --y: 35%;
-}
-.day-mosaic[data-count="4"] span:nth-child(3) {
-  --x: 33%; --y: 65%;
-}
-.day-mosaic[data-count="4"] span:last-of-type {
-  --x: 65%; --y: 69%;
+@container (min-width: 115px) {
+  .day-mosaic[data-count="2"] .cell-sport:first-child { margin-bottom: 20px; }
+  .day-mosaic[data-count="2"] .cell-sport:last-child { margin-top: 20px; }
 }
 .day-preview .sport-cover {
   color: var(--sport);

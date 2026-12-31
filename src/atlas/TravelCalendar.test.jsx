@@ -14,9 +14,11 @@ test.each([2, 3, 4, 5])("le calendrier regroupe %i séances sans perdre de parco
   const results = new Map([["1", { points: [[45, 4], [46, 5]] }]]);
   render(<TravelCalendar rows={events} period={period} gps={{ results }} onDay={onDay} />);
   const day = screen.getByRole("button", { name: /8 mars 2026 · .*séances · Renforcement/ });
-  expect(day.querySelectorAll(".day-mosaic span svg")).toHaveLength(Math.min(4, count));
-  expect(day.querySelectorAll(".day-metrics small")).toHaveLength(Math.min(4, count));
-  expect(day.querySelector(".day-metrics")).toHaveTextContent("20 min1,00 km");
+  expect(day.querySelectorAll(".day-mosaic .cell-sport svg")).toHaveLength(Math.min(4, count));
+  const labels = day.querySelectorAll(".day-mosaic .cell-sport > svg + small");
+  expect(Array.from(labels, label => label.textContent)).toEqual(
+    ["20 min", "1,00 km", "2,00 km", "3,00 km"].slice(0, count),
+  );
   expect(day.querySelector(".day-mosaic > svg")).toBeNull();
   expect(day.querySelectorAll(".thumb")).toHaveLength(1);
   expect(day).not.toHaveTextContent("+");
