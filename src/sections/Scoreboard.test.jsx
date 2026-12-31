@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { History } from "../components/History";
 import { statsFor } from "../utils/appUtils";
 import { Scoreboard } from "./Scoreboard";
-import { rankingFor } from "./GlobalDashboard";
+import { Ranking, rankingFor } from "./GlobalDashboard";
 
 const users = [
   { id: "1", name: "Jean" },
@@ -72,4 +72,14 @@ test("le journal regroupe les séances du jour après recherche, avec les détai
   fireEvent.click(only.getByRole("button", { name: "Encourager" }));
   expect(onRoute).toHaveBeenCalledWith(rows[1]);
   expect(onLike).toHaveBeenCalledWith("b");
+});
+
+test("les distances nulles deviennent des tirets uniquement sur le classement détaillé", () => {
+  window.history.replaceState({}, "");
+  const { container, rerender } = render(<Ranking {...props} />);
+  expect(container.querySelector(".rank-split")).toHaveTextContent("Course 5,00 km");
+  expect(container.querySelector(".rank-split")).toHaveTextContent("Marche -");
+  expect(container.querySelector(".rank:last-child .rank-km")).toHaveTextContent(/^-$/);
+  rerender(<Ranking {...props} onMore={jest.fn()} />);
+  expect(container.querySelector(".rank:last-child .rank-km")).toHaveTextContent("0,00 km");
 });

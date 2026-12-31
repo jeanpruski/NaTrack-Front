@@ -1,3 +1,4 @@
+import { RankingMotion } from "../components/RankingMotion";
 import { KmTotal } from "../components/Motion";
 import React from "react";
 import { ProfilePhoto } from "../components/ProfilePhoto";
@@ -105,7 +106,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, us
         </div>
       )}
       {ranking ? (
-        <div className="podium">
+        <RankingMotion className="podium" mode={mode}>
           {leaders.map((m) => (
             <div key={m.id} className={"podium-member place-" + m.rank}>
               <div className="podium-symbol">
@@ -124,7 +125,7 @@ export function Scoreboard({ path, period, stats, rows, mode, byTime, ranked, us
             </div>
           ))}
           {!leaders.length && <span>Aucun résultat sur cette période</span>}
-        </div>
+        </RankingMotion>
       ) : (
         <dl className="score-stats">
           <div>
