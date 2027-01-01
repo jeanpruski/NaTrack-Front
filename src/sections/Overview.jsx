@@ -78,6 +78,8 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
     .map((type) => [type, data.reduce((n, bin) => n + bin[type], 0)])
     .filter(([, n]) => n > 0);
   const max = Math.max(0, ...data.map(sum));
+  const average = data.length > 1 ? totals.reduce((n, [, value]) => n + value, 0) / data.length : 0;
+  const averageUnit = { day: "jour", week: "semaine", month: "mois", year: "année" }[unit];
   const bestTitle = unit === "week" ? "Meilleure semaine" : "Meilleur mois";
   const peaks =
     types.includes(mode) && max > 0 && ["week", "month"].includes(unit)
@@ -98,13 +100,13 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
     <article className="report-chart">
       <div className="report-title">
         <h3>{titles[unit]}</h3>
-        <Switch label="Regroupement" options={choices} names={units} selected={unit} change={setPicked} />
+        <Switch label="Regroupement" options={choices} names={units} selected={unit} change={value => { setFocus(null); setPicked(value); }} />
         <Switch
           label="Mesure du graphique"
           options={byTime ? ["time", "count"] : Object.keys(measures)}
           names={measures}
           selected={time ? "time" : measure}
-          change={setMeasure}
+          change={value => { setFocus(null); setMeasure(value); }}
         />
       </div>
       <div className="legend">
@@ -115,6 +117,12 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
             <b>{time ? compact(n) : format(n)}</b>
           </span>
         ))}
+        {average > 0 && (
+          <span className="chart-average" title="Toutes les périodes affichées, même sans séance">
+            Moyenne par {averageUnit}
+            <b>{time ? duration(Math.round(average)) : count ? number(average) + (average > 1 ? " séances" : " séance") : format(average)}</b>
+          </span>
+        )}
         {best && (
           <span className="chart-best" role="status">
             <Trophy size={15} aria-hidden />
@@ -130,8 +138,19 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
           {!rows.length ? "Aucune séance sur cette période." : "Aucune durée renseignée."}
         </div>
       ) : (
-        <div className="report-plot" onMouseLeave={() => setFocus(null)}>
-          <div className={"report-bars" + (dense ? " dense" : "")}>
+        <div className="report-plot"
+          onMouseMove={event => {
+            const plot = event.currentTarget;
+            plot.style.setProperty("--pointer-x", event.clientX - plot.getBoundingClientRect().left + "px");
+          }}
+          onMouseLeave={event => {
+            event.currentTarget.style.removeProperty("--pointer-x");
+            setFocus(null);
+          }}
+          onKeyDown={event => event.currentTarget.style.removeProperty("--pointer-x")}
+        >
+          {average > 0 && <div aria-hidden="true" className="average-line" style={{ bottom: 100 * average / max + "%" }} />}
+          <div key={unit} className={"report-bars" + (dense ? " dense" : "")}>
             {data.map((bin, i) => {
               const total = sum(bin);
               const tick =
@@ -148,6 +167,7 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
                     .filter(Boolean)
                     .join(" · ")}
                   disabled={!total}
+                  data-highlight={active && sum(active) > 0 ? i === focus : undefined}
                   onMouseEnter={() => setFocus(i)}
                   onFocus={() => setFocus(i)}
                   onBlur={() => setFocus(null)}
@@ -170,7 +190,7 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
           {active && sum(active) > 0 && (
             <div
               className="chart-tip"
-              style={{ left: "clamp(125px, " + ((focus + 0.5) * 100) / data.length + "%, 100% - 125px)" }}
+              style={{ "--bar-x": ((focus + 0.5) * 100) / data.length + "%" }}
             >
               <strong>{active.title}</strong>
               {types

@@ -1580,3 +1580,32 @@
   .form .sports .sport-short { display: inline; }
   .form .sports button { font-size: 11px; min-width: 0; }
 }
+
+.report-plot .chart-tip {
+  --edge: min(125px, 50%);
+  left: clamp(var(--edge), var(--pointer-x, var(--bar-x)), 100% - var(--edge));
+}
+.average-line {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  border-top: 1px dashed var(--muted);
+  opacity: .65;
+}
+.chart-average::before {
+  content: "";
+  width: 18px;
+  border-top: 1px dashed currentColor;
+}
+.report-bars button[data-highlight="false"] { opacity: .46; }
+.report-bars .chart-winner small { color: var(--ink); font-weight: 800; }
+.report-bars .chart-winner i { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 25%, transparent)); }
+@media (prefers-reduced-motion: no-preference) {
+  .report-chart .report-bars button { transition: opacity .16s ease; }
+  .report-chart .report-bars button > i, .report-bars em {
+    transition: height .42s cubic-bezier(.22,.7,.25,1), filter .18s ease;
+  }
+  .average-line { transition: bottom .42s cubic-bezier(.22,.7,.25,1); }
+  .report-plot .chart-tip { transition: left .13s ease-out; }
+  .report-chart .chart-best { animation: calendar-in .25s ease-out; }
+}

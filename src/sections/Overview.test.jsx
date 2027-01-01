@@ -69,3 +69,16 @@ test("aucun trophée sur un filtre groupé ou une mesure vide", () => {
   fireEvent.click(screen.getByText("Durée"));
   expect(screen.queryByRole("status")).toBeNull();
 });
+
+test("la moyenne inclut les mois vides et suit la mesure sans conserver la sélection", () => {
+  const { container } = render(<VolumeChart rows={rows} period={period} />);
+  const average = () => container.querySelector(".chart-average");
+  expect(average()).toHaveTextContent("Moyenne par mois0,67 km");
+  fireEvent.mouseEnter(screen.getByRole("button", { name: /janvier 2026.*8 km/ }));
+  expect(container.querySelectorAll('[data-highlight="true"]')).toHaveLength(1);
+  fireEvent.click(screen.getByText("Durée"));
+  expect(average()).toHaveTextContent("3 min 20 s");
+  expect(container.querySelector(".chart-tip")).toBeNull();
+  fireEvent.click(screen.getByText("Séances"));
+  expect(average()).toHaveTextContent("0,25 séance");
+});
