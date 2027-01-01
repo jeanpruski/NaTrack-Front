@@ -123,11 +123,15 @@ dialog.route-dialog {
   place-items: center;
 }
 .pace-key {
+  min-height: 36px;
+  max-width: calc(100% - 26px);
+  white-space: nowrap;
   top: auto;
   bottom: 22px;
 }
+.pace-key[aria-pressed="false"] i { width: 30px; }
 .pace-key i {
-  width: 85px;
+  width: clamp(42px, 16vw, 85px);
   height: 5px;
   margin: 0;
 }

@@ -4,12 +4,12 @@ import { reducedMotion } from "../hooks/useMotion";
 
 // Le dessin temporaire suit la distance réelle. Le premier geste rend la carte
 // définitive immédiatement, y compris les couleurs d’allure et les repères.
-export function routeIntro(map, points, complete) {
+export function routeIntro(map, points, complete, color) {
   const path = track(points);
   const trail = path.sample(320);
   const layer = L.layerGroup().addTo(map);
   const line = L.polyline([trail[0]], {
-    color: "#36f3b6", weight: 4, interactive: false,
+    color, weight: 4, interactive: false,
   }).addTo(layer);
   const point = radius => L.circleMarker(trail[0], {
     radius, weight: 0, fillColor: "#c5ff49", fillOpacity: radius > 6 ? .24 : 1, interactive: false,

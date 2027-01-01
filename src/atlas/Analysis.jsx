@@ -7,6 +7,7 @@ import {
   ExternalLink,
   MapPinOff,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { ProfilePhoto } from "../components/ProfilePhoto";
 import { RouteRequest } from "../components/RouteAccess";
@@ -346,6 +347,7 @@ export function ActivityRoute({
   const efforts = sessionEfforts(session);
   const [otherId, setOther] = useState("");
   const [position, setPosition] = useState(null);
+  const [paceColors, setPaceColors] = useState(false);
   const path = useMemo(() => (points?.length ? track(points) : null), [points]);
   const rows = useMemo(() => [{ ...session, points }], [points, session]);
   const series = useMemo(() => seriesFor(samples || [], swim), [samples, swim]);
@@ -467,7 +469,8 @@ export function ActivityRoute({
             {loading ? (
               <LoadingBlocks compact label="Chargement du tracé…" />
             ) : path ? (
-              <MapView rows={rows} series={series} cursor={active} />
+              <MapView rows={rows} lineColor={sports[session.type].color}
+                series={paceColors ? series : undefined} cursor={active} />
             ) : (
               <div className="route-empty">
                 <MapPinOff size={24} />
@@ -480,12 +483,12 @@ export function ActivityRoute({
                 )}
               </div>
             )}
-            {series.some((p) => p.pace) && (
-              <div className="pace-key">
-                Plus lent
-                <i />
-                Plus rapide
-              </div>
+            {path && series.length > 1 && series.some(p => p.pace) && (
+              <button type="button" className="pace-key" aria-pressed={paceColors}
+                aria-label="Colorer par allure" onClick={() => setPaceColors(value => !value)}
+                title={paceColors ? "Revenir à la couleur du sport" : "Colorer par allure"}>
+                {paceColors ? <>Plus lent <i /> Plus rapide <X size={14} /></> : <><i /> Colorer par allure</>}
+              </button>
             )}
           </div>
         )}

@@ -367,14 +367,15 @@ export default function TrackMap({
     const layer = L.layerGroup().addTo(map);
     const render = () => paint(layer, rows, mode, series, selection, portions, accent, lineColor);
     let cancel;
-    if (mode === "single" && !compact && !reducedMotion() && completed.current !== rows[0].id) {
+    if (mode === "single" && !compact && !series && !reducedMotion() && completed.current !== rows[0].id) {
       setDrawing(true);
       cancel = routeIntro(map, rows[0].points, () => {
         completed.current = rows[0].id;
         render();
         setDrawing(false);
-      });
+      }, lineColor);
     } else {
+      if (mode === "single") completed.current = rows[0].id;
       setDrawing(false);
       render();
     }
