@@ -128,11 +128,11 @@
 
 /* Le nouveau thème se déploie depuis le bouton soleil/lune. */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root), ::view-transition-new(root) {
+  :root:not([data-navigation])::view-transition-old(root), :root:not([data-navigation])::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
   }
-  ::view-transition-new(root) {
+  :root:not([data-navigation])::view-transition-new(root) {
     mask-image: radial-gradient(circle closest-side, #000 67%, transparent 100%);
     mask-repeat: no-repeat;
     animation: theme-in .58s cubic-bezier(.3,.6,.3,1) both;
@@ -143,3 +143,20 @@
   60% { opacity: 1; }
   to { mask-size: var(--theme-size) var(--theme-size); mask-position: var(--theme-end); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-navigation]::view-transition-old(root) { animation: tracks-in .18s ease-in reverse both; }
+  :root[data-navigation]::view-transition-new(root) { animation: enter-page .28s ease-out both; }
+  :root[data-navigation="back"] { --entry-x: -15px; }
+  :root[data-navigation]::view-transition-group(detail) {
+    animation-duration: .36s;
+    animation-timing-function: cubic-bezier(.22,.7,.25,1);
+    z-index: 1;
+  }
+  :root[data-navigation]::view-transition-old(detail),
+  :root[data-navigation]::view-transition-new(detail) {
+    height: 100%;
+    object-fit: contain;
+  }
+}
+@keyframes enter-page { from { opacity: 0; translate: var(--entry-x, 15px) 0; } }

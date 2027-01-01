@@ -60,6 +60,7 @@ export function ProfilePhoto({ member, viewer, preview }) {
     <>
       <button
         className="profile-photo"
+        data-member={member.id}
         type="button"
         aria-haspopup="dialog"
         aria-label={label}

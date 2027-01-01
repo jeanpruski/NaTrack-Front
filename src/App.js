@@ -39,6 +39,7 @@ import { Bilan } from "./atlas/Bilan";
 import { TravelCalendar } from "./atlas/Explorer";
 import { ActivityRoute } from "./atlas/Analysis";
 import { LoadingBlocks, MotionReady } from "./components/Motion";
+import { pageTransition } from "./utils/pageTransition";
 import { useMotion } from "./hooks/useMotion";
 import { MapSettings } from "./atlas/MapView";
 import { useTracks } from "./atlas/useTracks";
@@ -181,7 +182,7 @@ export default function App() {
     [home, path, users, rows, byTime],
   );
   const go = useCallback(
-    (next, replace = false, page = undefined) => {
+    (next, replace = false, page = undefined, source = null) => {
       const target = { ...selection, ...next };
       // Le mois par défaut de l’accueil ne doit pas ouvrir les bilans en mode mensuel.
       if (next.path && !next.range) {
@@ -217,9 +218,14 @@ export default function App() {
         );
         history.pushState({ internal: true, page }, "", href);
       }
-      setSelection(target);
-      setModal(null);
-      if (!replace) window.scrollTo(0, 0);
+      const display = () => {
+        setSelection(target);
+        setModal(null);
+        if (!replace) window.scrollTo(0, 0);
+      };
+      if (!replace && (target.path !== selection.path || target.view !== selection.view)) {
+        pageTransition(display, source, ".profile-bar h1 .profile-photo");
+      } else display();
     },
     [selection, modal],
   );
@@ -230,7 +236,14 @@ export default function App() {
       window.scrollTo(0, 0);
     }
   };
-  const openProfile = (member) => go({ path: profilePath(member) });
+  const openProfile = (member) => {
+    const source = Array.from(document.querySelectorAll(".rank .profile-photo, .podium-member .profile-photo"))
+      .find(node => {
+        const rect = node.getBoundingClientRect();
+        return node.dataset.member === String(member.id) && rect.top < window.innerHeight && rect.bottom > 0;
+      });
+    go({ path: profilePath(member) }, false, undefined, source);
+  };
 
   // Le spinner peut être visible avant React. Le délai et les requêtes avancent en parallèle.
   const starting = archive
@@ -282,10 +295,13 @@ export default function App() {
     window.history.scrollRestoration = "manual";
     window.history.replaceState(window.history.state, "", urlFor(readRoute()));
     const onPop = (event) => {
-      restore.current = event.state || {};
-      notification.current = null;
-      setSelection(readRoute());
-      setModal(null);
+      const route = readRoute();
+      pageTransition(() => {
+        restore.current = event.state || {};
+        notification.current = null;
+        setSelection(route);
+        setModal(null);
+      }, null, null, true);
     };
     window.addEventListener("popstate", onPop);
     return () => {

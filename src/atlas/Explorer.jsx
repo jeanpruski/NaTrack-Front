@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { pageTransition } from "../utils/pageTransition";
 import { usePageState } from "../hooks/usePageState";
 import dayjs from "dayjs";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPinOff, RefreshCw } from "lucide-react";
@@ -43,6 +44,13 @@ function DayMosaic({ events, gps }) {
   );
 }
 
+function openFromMap(event, row, onOpen) {
+  const source = event.currentTarget.querySelector(".thumb") ||
+    event.currentTarget.closest(".day-preview")?.querySelector(".geo-map");
+  if (source) pageTransition(() => onOpen(row), source, "dialog.route-dialog .analysis-map");
+  else onOpen(row);
+}
+
 function SessionPreview({ row, gps, onOpen }) {
   const shape = gps.results.get(String(row.id));
   return (
@@ -71,7 +79,7 @@ function SessionPreview({ row, gps, onOpen }) {
             </div>
           )}
         </dl>
-        <button className="action-lime" onClick={() => onOpen(row)}>
+        <button className="action-lime" onClick={event => openFromMap(event, row, onOpen)}>
           Voir la séance <ArrowUpRight size={17} />
         </button>
       </div>
@@ -156,9 +164,9 @@ export function TravelCalendar({ rows, period, gps, onOpen, onDay }) {
                     day.format("D MMMM YYYY") +
                     (row ? " · " + plural(events.length, "séance") + " · " + summary : "")
                   }
-                  onClick={() => {
+                  onClick={event => {
                     if (events.length > 1) return onDay(events);
-                    if (row.id === active.id || window.matchMedia("(max-width: 760px)").matches) onOpen(row);
+                    if (row.id === active.id || window.matchMedia("(max-width: 760px)").matches) openFromMap(event, row, onOpen);
                     else setPicked(row.id);
                   }}
                 >
