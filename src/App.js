@@ -40,6 +40,7 @@ import { TravelCalendar } from "./atlas/Explorer";
 import { ActivityRoute } from "./atlas/Analysis";
 import { LoadingBlocks, MotionReady } from "./components/Motion";
 import { pageTransition } from "./utils/pageTransition";
+import { useMobileNavigation, useSyncNotice } from "./hooks/useMobileNavigation";
 import { useMotion } from "./hooks/useMotion";
 import { MapSettings } from "./atlas/MapView";
 import { useTracks } from "./atlas/useTracks";
@@ -388,6 +389,17 @@ export default function App() {
 
   const overview = profile && view !== "calendrier" && !explorer;
   const visit = (view,focus,rangeOverride=range) => go({view,range:rangeOverride},false,{focus});
+  const mobileTabs = mapAvailable ? ["annuel", "calendrier", "carte"] : ["annuel", "calendrier"];
+  const { pull, updating } = useMobileNavigation(mainRef, {
+    enabled: presented && !modal && !starting && !archive,
+    refreshing, refresh,
+    tabs: profile ? mobileTabs.length : 0,
+    active: explorer ? 2 : view === "calendrier" ? 1 : 0,
+    select: index => visit(mobileTabs[index]),
+  });
+  const syncedRows = own && !loading && !error ? sessions :
+    !isProfile && !data.personalLoading && !data.personalError ? data.ownRows : null;
+  useSyncNotice(user?.id, syncedRows, setNotice);
   const modalOwner = user && String(modal?.target?.id) === String(user.id);
   const base = modalOwner ? "/me/sessions" : `/users/${modal?.target?.id}/sessions`;
   const editableRoute = viewingRoute && canChangeSession(user, routeSession) &&
@@ -482,6 +494,12 @@ export default function App() {
         refresh={refresh}
         refreshing={refreshing}
       />
+      {(pull > 0 || updating) && (
+        <div className="pull-status" role="status">
+          <RefreshCw size={17} className={updating ? "spin" : ""} style={{ rotate: pull * 270 + "deg" }} />
+          {updating ? "Actualisation…" : pull >= 1 ? "Relâcher pour actualiser" : "Tirer pour actualiser"}
+        </div>
+      )}
       <MotionReady.Provider value={presented}>
       <main ref={mainRef} className="wrap">
         {home && <h1 className="sr-only">NaTrack · Activités récentes et classement</h1>}
