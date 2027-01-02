@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Trophy } from "lucide-react";
 import dayjs from "dayjs";
-import { duration, number, sports, types, plural } from "../utils/appUtils";
+import { dateKey, duration, number, sports, types, plural } from "../utils/appUtils";
+
+function chartValue(row, byTime, count) {
+  if (count) return 1;
+  if (byTime) return row.duration_s || 0;
+  return row.type === "strength" ? 0 : row.distance / 1000;
+}
 
 export function chartData(rows, period, unit, byTime = false, count = false) {
   const from = dayjs(period.from || rows[rows.length - 1]?.date).startOf(unit);
@@ -26,9 +32,7 @@ export function chartData(rows, period, unit, byTime = false, count = false) {
     const bin = bins.get(dayjs(row.date).startOf(unit).format("YYYY-MM-DD"));
     if (!bin) continue;
     bin.firstId ??= row.id;
-    if (count) bin[row.type]++;
-    else if (byTime) bin[row.type] += row.duration_s || 0;
-    else if (row.type !== "strength") bin[row.type] += row.distance / 1000;
+    bin[row.type] += chartValue(row, byTime, count);
   }
   return Array.from(bins.values());
 }
@@ -78,7 +82,18 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
     .map((type) => [type, data.reduce((n, bin) => n + bin[type], 0)])
     .filter(([, n]) => n > 0);
   const max = Math.max(0, ...data.map(sum));
-  const average = data.length > 1 ? totals.reduce((n, [, value]) => n + value, 0) / data.length : 0;
+  // Garder tout l’axe, mais ne compter que les périodes commencées, même vides.
+  const today = dateKey(dayjs());
+  const average = useMemo(() => {
+    if (period.from > today) return 0;
+    const started = data.filter(bin => bin.key <= today).length;
+    if (!started) return 0;
+    const total = rows.reduce((value, row) => {
+      if (row.date > today || (period.from && row.date < period.from) || (period.to && row.date > period.to)) return value;
+      return value + chartValue(row, time, count);
+    }, 0);
+    return total / started;
+  }, [data, rows, period, today, time, count]);
   const averageUnit = { day: "jour", week: "semaine", month: "mois", year: "année" }[unit];
   const bestTitle = unit === "week" ? "Meilleure semaine" : "Meilleur mois";
   const peaks =
@@ -118,7 +133,7 @@ export function VolumeChart({ rows, period, byTime, onMonth, mode }) {
           </span>
         ))}
         {average > 0 && (
-          <span className="chart-average" title="Toutes les périodes affichées, même sans séance">
+          <span className="chart-average" title="Périodes commencées, y compris celle en cours et celles sans séance">
             Moyenne par {averageUnit}
             <b>{time ? duration(Math.round(average)) : count ? number(average) + (average > 1 ? " séances" : " séance") : format(average)}</b>
           </span>

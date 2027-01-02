@@ -82,3 +82,36 @@ test("la moyenne inclut les mois vides et suit la mesure sans conserver la séle
   fireEvent.click(screen.getByText("Séances"));
   expect(average()).toHaveTextContent("0,25 séance");
 });
+
+describe("moyennes depuis le début de la période", () => {
+  const january = getPeriod("2027");
+  const run = { id: 8, date: "2027-01-02", type: "run", distance: 15010, duration_s: 4500 };
+
+  beforeEach(() => {
+    jest.useFakeTimers("modern");
+    jest.setSystemTime(new Date(2027, 0, 2, 12));
+  });
+  afterEach(() => jest.useRealTimers());
+
+  test.each(["Mois", "Semaine"])("%s en janvier, première semaine à cheval sur deux années", unit => {
+    const { container } = render(<VolumeChart rows={[run]} period={january} />);
+    fireEvent.click(screen.getByText(unit));
+    const average = () => container.querySelector(".chart-average b").textContent;
+    expect(average()).toBe("15,01 km");
+    expect(container.querySelector(".average-line").style.bottom).toBe("100%");
+    expect(container.querySelectorAll(".report-bars button")).toHaveLength(unit === "Mois" ? 12 : 53);
+    fireEvent.click(screen.getByText("Durée"));
+    expect(average()).toBe("1 h 15 min");
+    fireEvent.click(screen.getByText("Séances"));
+    expect(average()).toBe("1 séance");
+  });
+
+  test("compte les mois déjà passés sans séance et exclut une saisie future du mois courant", () => {
+    jest.setSystemTime(new Date(2027, 2, 3, 12));
+    const later = { ...run, id: 9, date: "2027-03-20" };
+    const { container } = render(<VolumeChart rows={[later, run]} period={january} />);
+    expect(container.querySelector(".chart-average b")).toHaveTextContent("5 km");
+    fireEvent.click(screen.getByText("Séances"));
+    expect(container.querySelector(".chart-average b")).toHaveTextContent("0,33 séance");
+  });
+});
