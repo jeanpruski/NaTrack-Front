@@ -741,6 +741,22 @@
   border-radius: 3px;
 }
 .year-days .sport-day:disabled { background: var(--line); opacity: .63; cursor: default; }
+.year-days .sport-day[aria-current="date"] {
+  position: relative;
+  opacity: 1;
+  overflow: visible;
+}
+.today-oval {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 118%;
+  max-width: none;
+  height: auto;
+  filter: drop-shadow(0 1px 1px #031e2e99);
+  pointer-events: none;
+}
 @media (max-width: 760px) {
   .sport-year { padding-inline: 14px; }
   .year-track { min-width: calc(var(--weeks) * 24px); }

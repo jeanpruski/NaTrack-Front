@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { ArrowUpRight } from "lucide-react";
 import { dateKey, plural, sports, types } from "../utils/appUtils";
 
-function SportDay({ date, rows = [], onDay, annual, column }) {
+function SportDay({ date, rows = [], onDay, annual, column, current }) {
   const disciplines = types.filter((type) => rows.some((row) => row.type === type));
   const names = disciplines.map((type) => sports[type].label).join(", ");
-  const description = [date.format("dddd D MMMM YYYY"), plural(rows.length, "séance"), names]
+  const description = [current && "Aujourd’hui", date.format("dddd D MMMM YYYY"), plural(rows.length, "séance"), names]
     .filter(Boolean)
     .join(" · ");
   const colors = disciplines.map((type, i) => {
@@ -26,9 +26,11 @@ function SportDay({ date, rows = [], onDay, annual, column }) {
       disabled={!rows.length}
       title={description}
       aria-label={description}
+      aria-current={current ? "date" : undefined}
       style={{ background, "--week": column }}
       onClick={() => onDay(rows)}
     >
+      {current && <img className="today-oval" src="/na-null.png" alt="" />}
       {!annual && date.date()}
     </button>
   );
@@ -36,6 +38,23 @@ function SportDay({ date, rows = [], onDay, annual, column }) {
 
 export function SportCalendar({ items, label, onDay, visit, annual }) {
   const scroller = useRef(null);
+  const [today, setToday] = useState(() => dateKey());
+  useEffect(() => {
+    if (!annual) return;
+    let timer;
+    function update() {
+      clearTimeout(timer);
+      const now = dayjs();
+      setToday(dateKey(now));
+      timer = setTimeout(update, now.add(1, "day").startOf("day").diff(now) + 100);
+    }
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [annual]);
   const days = useMemo(() => {
     const grouped = new Map();
     for (const item of items) {
@@ -48,17 +67,20 @@ export function SportCalendar({ items, label, onDay, visit, annual }) {
   const offset = (start.day() + 6) % 7;
   const length = annual ? start.endOf("year").diff(start, "day") + 1 : start.daysInMonth();
   const weeks = Math.ceil((length + offset) / 7);
-  const latest = items[0]?.date;
+  const currentYear = annual && start.year() === dayjs(today).year();
+  const anchor = currentYear ? today : items[0]?.date;
   useEffect(() => {
     const el = scroller.current;
-    if (!el || !latest) return;
-    const week = Math.floor((dayjs(latest).diff(dayjs(label + "-01-01"), "day") + offset) / 7);
-    el.scrollLeft = ((week + 2) / weeks) * el.scrollWidth - el.clientWidth;
-  }, [label, latest, offset, weeks]);
+    if (!el || !anchor) return;
+    const week = Math.floor((dayjs(anchor).diff(dayjs(label + "-01-01"), "day") + offset) / 7);
+    el.scrollLeft = ((week + 0.5) / weeks) * el.scrollWidth - el.clientWidth * (currentYear ? 0.65 : 0.9);
+  }, [label, anchor, currentYear, offset, weeks]);
   const cells = Array.from({ length: length + offset }, (_, i) => {
     if (i < offset) return <span key={i} />;
     const date = start.add(i - offset, "day");
-    return <SportDay key={i} date={date} rows={days.get(dateKey(date))} onDay={onDay} annual={annual} column={Math.floor(i / 7)} />;
+    const key = dateKey(date);
+    return <SportDay key={key} date={date} rows={days.get(key)} onDay={onDay} annual={annual}
+      current={annual && key === today} column={Math.floor(i / 7)} />;
   });
   const legend = (
     <div className="legend calendar-key">
