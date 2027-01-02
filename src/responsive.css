@@ -84,7 +84,14 @@
   .profile-actions .inline { flex: 1; }
   .profile-actions .btn { flex: 1; }
   .days button { min-height: 41px; }
-  input, .form input, .form select { font-size: 16px; }
+  .form select { font-size: 16px; }
+}
+/* Éviter le zoom de saisie iOS, y compris dans les recherches et en paysage. */
+@media (max-width: 780px), (pointer: coarse) {
+  #root input:not(:where([type="checkbox"], [type="radio"], [type="range"], [type="file"])),
+  #root textarea {
+    font-size: max(16px, 1rem);
+  }
 }
 @media (max-width: 570px) {
   .filters .sports { height: 57px; }
